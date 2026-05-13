@@ -18,6 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Trash2 } from "lucide-react";
 import { ExcelImportPreview } from "@/components/ExcelImportPreview";
+import { getField } from "@/lib/excel";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 
@@ -88,12 +89,12 @@ export default function Remboursements() {
 
   const handleImport = (data: any[]) => {
     const formattedData = data.map(row => ({
-      date: row.date || row.Date || new Date().toISOString().split('T')[0],
-      cycle: Number(row.cycle || row.Cycle || cycleTab) as any,
-      employeeId: Number(row.employeeId || row.EmployeeId || row['Employee ID']),
-      providerId: Number(row.providerId || row.ProviderId || row['Provider ID']),
-      amount: parseFloat(row.amount || row.Amount || 0)
-    })).filter(f => f.employeeId && f.providerId && !isNaN(f.amount));
+      date: String(getField(row, "date", "Date", "DATE") ?? "").trim(),
+      cycle: Number(getField(row, "cycle", "Cycle", "CYCLE") ?? cycleTab) as 10 | 25,
+      employeeId: Number(getField(row, "employee_id", "employeeId", "Employee ID", "EmployeeID", "id employe", "matricule") ?? 0),
+      providerId: Number(getField(row, "provider_id", "providerId", "Provider ID", "ProviderID", "id prestataire") ?? 0),
+      amount: parseFloat(String(getField(row, "amount", "Amount", "montant", "Montant") ?? "0")),
+    })).filter(f => f.date && f.employeeId && f.providerId && !isNaN(f.amount) && f.amount > 0);
 
     importMutation.mutate(
       { data: { remboursements: formattedData } },
@@ -116,13 +117,7 @@ export default function Remboursements() {
         <div className="flex gap-2">
           <ExcelImportPreview 
             onImport={handleImport}
-            columns={[
-              { key: 'date', label: 'Date' },
-              { key: 'cycle', label: 'Cycle' },
-              { key: 'employeeId', label: 'Employee ID' },
-              { key: 'providerId', label: 'Provider ID' },
-              { key: 'amount', label: 'Amount' }
-            ]}
+            expectedColumns={["date", "cycle", "employee_id", "provider_id", "amount"]}
             title="Import Remboursements"
             isImporting={importMutation.isPending}
           />

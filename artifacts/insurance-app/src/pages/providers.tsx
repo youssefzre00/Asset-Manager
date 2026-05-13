@@ -107,7 +107,32 @@ export default function Providers() {
   };
 
   const handleImport = (data: any[]) => {
-    const formattedData = data.map(row => ({ name: String(row.name || row.Name || row.NAME || "") })).filter(p => p.name.trim() !== "");
+    if (data.length === 0) return;
+    const keys = Object.keys(data[0]);
+    const names: string[] = [];
+
+    const knownKeys = ["name", "nom", "provider", "fullname", "full name", "providername", "provider name"];
+    const _n = (s: string) => s.toLowerCase().trim().replace(/[\s_\-]+/g, "");
+    const nameKey = keys.find(k => knownKeys.includes(_n(k)));
+
+    if (nameKey) {
+      data.forEach(row => {
+        const v = String(row[nameKey] ?? "").trim();
+        if (v) names.push(v);
+      });
+    } else {
+      for (const key of keys) {
+        const colVals = data.map(r => r[key]);
+        const strVals = colVals.filter(v => typeof v === "string" && v.trim().length > 1 && isNaN(Number(v.trim())));
+        if (strVals.length >= data.length * 0.4) {
+          if (isNaN(Number(key.trim())) && key.trim().length > 1) names.push(key.trim());
+          strVals.forEach(v => { const s = String(v).trim(); if (s) names.push(s); });
+          break;
+        }
+      }
+    }
+
+    const formattedData = [...new Set(names)].filter(n => n.length > 0).map(name => ({ name }));
     importMutation.mutate(
       { data: { providers: formattedData } },
       {
@@ -129,12 +154,12 @@ export default function Providers() {
         <div className="flex gap-2">
           <ExcelImportPreview 
             onImport={handleImport}
-            columns={[{ key: 'name', label: 'Name' }]}
+            expectedColumns={["name"]}
             title="Import Providers"
             isImporting={importMutation.isPending}
           />
           <ExcelExportButton 
-            data={providers.map(p => ({ ID: p.displayId, Name: p.name }))} 
+            data={providers.map(p => ({ id: p.displayId, name: p.name }))} 
             filename="providers" 
           />
           <Button onClick={() => handleOpenForm()}>Add Provider</Button>
