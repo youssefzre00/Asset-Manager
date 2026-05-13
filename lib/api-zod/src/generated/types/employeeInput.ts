@@ -9,4 +9,6 @@
 export interface EmployeeInput {
   /** @minLength 1 */
   name: string;
+  /** Optional custom employee number */
+  customId?: number;
 }

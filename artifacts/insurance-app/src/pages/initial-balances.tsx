@@ -125,7 +125,7 @@ export default function InitialBalances() {
                             />
                           ) : (
                             <div className="px-4 py-2 w-full h-full">
-                              {amount === 0 ? "-" : new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2 }).format(amount)}
+                              {amount === 0 ? "-" : new Intl.NumberFormat('fr-TN', { style: 'currency', currency: 'TND', minimumFractionDigits: 3 }).format(amount)}
                             </div>
                           )}
                         </TableCell>

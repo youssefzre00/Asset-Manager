@@ -1,20 +1,38 @@
 import { useState } from "react";
-import { 
-  useGetDashboardKpis, 
-  useGetDashboardMatrix, 
-  useListEmployees, 
+import {
+  useGetDashboardKpis,
+  useGetDashboardMatrix,
+  useListEmployees,
   useListProviders,
   getGetDashboardKpisQueryKey,
   getGetDashboardMatrixQueryKey,
-  useGetDrilldown
+  useGetDrilldown,
 } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { format } from "date-fns";
 
 export default function Dashboard() {
@@ -22,21 +40,24 @@ export default function Dashboard() {
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
 
-  const cycleParam = cycle === "all" ? undefined : Number(cycle) as any;
+  const cycleParam = cycle === "all" ? undefined : (Number(cycle) as any);
 
   const { data: kpis } = useGetDashboardKpis({
     cycle: cycleParam,
     dateFrom: dateFrom || undefined,
-    dateTo: dateTo || undefined
+    dateTo: dateTo || undefined,
   });
 
   const { data: matrix } = useGetDashboardMatrix({
     cycle: cycleParam,
     dateFrom: dateFrom || undefined,
-    dateTo: dateTo || undefined
+    dateTo: dateTo || undefined,
   });
 
-  const [drilldownCell, setDrilldownCell] = useState<{employeeId: number, providerId: number} | null>(null);
+  const [drilldownCell, setDrilldownCell] = useState<{
+    employeeId: number;
+    providerId: number;
+  } | null>(null);
 
   return (
     <div className="space-y-6 flex flex-col h-full">
@@ -61,30 +82,30 @@ export default function Dashboard() {
                 </SelectContent>
               </Select>
             </div>
-            
+
             <div className="space-y-1">
               <Label className="text-xs">Date From</Label>
-              <Input 
-                type="date" 
-                value={dateFrom} 
-                onChange={e => setDateFrom(e.target.value)} 
-                className="w-[140px] h-8 text-xs"
-              />
-            </div>
-            
-            <div className="space-y-1">
-              <Label className="text-xs">Date To</Label>
-              <Input 
-                type="date" 
-                value={dateTo} 
-                onChange={e => setDateTo(e.target.value)} 
+              <Input
+                type="date"
+                value={dateFrom}
+                onChange={(e) => setDateFrom(e.target.value)}
                 className="w-[140px] h-8 text-xs"
               />
             </div>
 
-            <Button 
-              variant="outline" 
-              size="sm" 
+            <div className="space-y-1">
+              <Label className="text-xs">Date To</Label>
+              <Input
+                type="date"
+                value={dateTo}
+                onChange={(e) => setDateTo(e.target.value)}
+                className="w-[140px] h-8 text-xs"
+              />
+            </div>
+
+            <Button
+              variant="outline"
+              size="sm"
               className="h-8 text-xs ml-auto"
               onClick={() => {
                 setCycle("all");
@@ -100,47 +121,84 @@ export default function Dashboard() {
 
       {/* KPIs */}
       <div className="grid grid-cols-1 md:grid-cols-5 gap-4 flex-shrink-0">
-        <KpiCard title="Total Factures" value={kpis?.totalFactures} format="currency" />
-        <KpiCard title="Remb. (Cycle 10)" value={kpis?.totalRemboursementsCycle10} format="currency" />
-        <KpiCard title="Remb. (Cycle 25)" value={kpis?.totalRemboursementsCycle25} format="currency" />
-        <KpiCard title="Total Deductions" value={kpis?.totalDeductions} format="currency" />
-        <KpiCard title="Global Exposure" value={kpis?.globalExposure} format="currency" highlight />
+        <KpiCard
+          title="Total Factures"
+          value={kpis?.totalFactures}
+          format="currency"
+        />
+        <KpiCard
+          title="Remb. (Cycle 10)"
+          value={kpis?.totalRemboursementsCycle10}
+          format="currency"
+        />
+        <KpiCard
+          title="Remb. (Cycle 25)"
+          value={kpis?.totalRemboursementsCycle25}
+          format="currency"
+        />
+        <KpiCard
+          title="Total Deductions"
+          value={kpis?.totalDeductions}
+          format="currency"
+        />
+        <KpiCard
+          title="Global Exposure"
+          value={kpis?.globalExposure}
+          format="currency"
+          highlight
+        />
       </div>
 
       {/* Matrix */}
       <Card className="flex-1 flex flex-col min-h-0">
         <CardHeader className="py-4 border-b">
-          <CardTitle className="text-base font-semibold">Exposure Matrix (Employee × Provider)</CardTitle>
+          <CardTitle className="text-base font-semibold">
+            Exposure Matrix (Employee × Provider)
+          </CardTitle>
         </CardHeader>
         <CardContent className="p-0 overflow-auto flex-1 relative">
           {!matrix ? (
-            <div className="p-8 text-center text-muted-foreground text-sm">Loading matrix...</div>
+            <div className="p-8 text-center text-muted-foreground text-sm">
+              Loading matrix...
+            </div>
           ) : matrix.employees.length === 0 || matrix.providers.length === 0 ? (
-            <div className="p-8 text-center text-muted-foreground text-sm">No data available for the matrix.</div>
+            <div className="p-8 text-center text-muted-foreground text-sm">
+              No data available for the matrix.
+            </div>
           ) : (
             <Table className="border-collapse">
               <TableHeader className="sticky top-0 bg-muted/50 z-10 shadow-sm">
                 <TableRow>
-                  <TableHead className="w-[200px] border-r font-semibold">Employee \ Provider</TableHead>
-                  {matrix.providers.map(p => (
-                    <TableHead key={p.id} className="text-right border-r whitespace-nowrap min-w-[100px] text-xs">
-                      {p.displayId ? `${p.displayId} - ` : ''}{p.name}
+                  <TableHead className="w-[200px] border-r font-semibold">
+                    Employee \ Provider
+                  </TableHead>
+                  {matrix.providers.map((p) => (
+                    <TableHead
+                      key={p.id}
+                      className="text-right border-r whitespace-nowrap min-w-[100px] text-xs"
+                    >
+                      {p.displayId ? `${p.displayId} - ` : ""}
+                      {p.name}
                     </TableHead>
                   ))}
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {matrix.employees.map(emp => (
+                {matrix.employees.map((emp) => (
                   <TableRow key={emp.id} className="hover:bg-muted/30">
                     <TableCell className="border-r font-medium text-xs bg-muted/10 sticky left-0 shadow-[1px_0_0_0_#e2e8f0]">
-                      {emp.displayId ? `${emp.displayId} - ` : ''}{emp.name}
+                      {emp.displayId ? `${emp.displayId} - ` : ""}
+                      {emp.name}
                     </TableCell>
-                    {matrix.providers.map(prov => {
-                      const cell = matrix.cells.find(c => c.employeeId === emp.id && c.providerId === prov.id);
+                    {matrix.providers.map((prov) => {
+                      const cell = matrix.cells.find(
+                        (c) =>
+                          c.employeeId === emp.id && c.providerId === prov.id,
+                      );
                       const balance = cell?.balance || 0;
                       let colorClass = "text-muted-foreground";
                       let bgClass = "";
-                      
+
                       if (balance > 500) {
                         colorClass = "text-success-foreground font-semibold";
                         bgClass = "bg-success/10 hover:bg-success/20";
@@ -156,12 +214,23 @@ export default function Dashboard() {
                       }
 
                       return (
-                        <TableCell 
-                          key={prov.id} 
+                        <TableCell
+                          key={prov.id}
                           className={`text-right border-r font-mono text-xs cursor-pointer transition-colors ${colorClass} ${bgClass}`}
-                          onClick={() => setDrilldownCell({ employeeId: emp.id, providerId: prov.id })}
+                          onClick={() =>
+                            setDrilldownCell({
+                              employeeId: emp.id,
+                              providerId: prov.id,
+                            })
+                          }
                         >
-                          {balance === 0 ? "-" : new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 0 }).format(balance)}
+                          {balance === 0
+                            ? "-"
+                            : new Intl.NumberFormat("fr-TN", {
+                                style: "currency",
+                                currency: "TND",
+                                minimumFractionDigits: 3,
+                              }).format(balance)}
                         </TableCell>
                       );
                     })}
@@ -173,8 +242,8 @@ export default function Dashboard() {
         </CardContent>
       </Card>
 
-      <DrilldownModal 
-        cell={drilldownCell} 
+      <DrilldownModal
+        cell={drilldownCell}
         onClose={() => setDrilldownCell(null)}
         cycle={cycleParam}
         dateFrom={dateFrom}
@@ -184,15 +253,34 @@ export default function Dashboard() {
   );
 }
 
-function KpiCard({ title, value, format = 'number', highlight = false }: { title: string, value?: number, format?: 'number' | 'currency', highlight?: boolean }) {
-  const formatted = value !== undefined 
-    ? (format === 'currency' 
-        ? new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2 }).format(value)
-        : new Intl.NumberFormat('en-US').format(value))
-    : '-';
+function KpiCard({
+  title,
+  value,
+  format = "number",
+  highlight = false,
+}: {
+  title: string;
+  value?: number;
+  format?: "number" | "currency";
+  highlight?: boolean;
+}) {
+  const formatted =
+    value !== undefined
+      ? format === "currency"
+        ? new Intl.NumberFormat("fr-TN", {
+            style: "currency",
+            currency: "TND",
+            minimumFractionDigits: 3,
+          }).format(value)
+        : new Intl.NumberFormat("fr-TN").format(value)
+      : "-";
 
   return (
-    <Card className={highlight ? "border-primary bg-primary text-primary-foreground" : ""}>
+    <Card
+      className={
+        highlight ? "border-primary bg-primary text-primary-foreground" : ""
+      }
+    >
       <CardContent className="p-4 flex flex-col justify-center min-h-[90px]">
         <p className={`text-xs font-medium mb-1 opacity-80`}>{title}</p>
         <p className="text-xl font-bold font-mono truncate">{formatted}</p>
@@ -201,22 +289,30 @@ function KpiCard({ title, value, format = 'number', highlight = false }: { title
   );
 }
 
-function DrilldownModal({ 
-  cell, 
+function DrilldownModal({
+  cell,
   onClose,
   cycle,
   dateFrom,
-  dateTo
-}: { 
-  cell: {employeeId: number, providerId: number} | null, 
-  onClose: () => void,
-  cycle?: any,
-  dateFrom?: string,
-  dateTo?: string
+  dateTo,
+}: {
+  cell: { employeeId: number; providerId: number } | null;
+  onClose: () => void;
+  cycle?: any;
+  dateFrom?: string;
+  dateTo?: string;
 }) {
   const { data: drilldown, isLoading } = useGetDrilldown(
-    cell ? { employeeId: cell.employeeId, providerId: cell.providerId, cycle, dateFrom, dateTo } : { employeeId: 0, providerId: 0 },
-    { query: { enabled: !!cell } }
+    cell
+      ? {
+          employeeId: cell.employeeId,
+          providerId: cell.providerId,
+          cycle,
+          dateFrom,
+          dateTo,
+        }
+      : { employeeId: 0, providerId: 0 },
+    { query: { enabled: !!cell } },
   );
 
   return (
@@ -226,15 +322,22 @@ function DrilldownModal({
           <DialogTitle>
             {drilldown ? (
               <span>
-                Transaction History: {drilldown.employee.name} &times; {drilldown.provider.name}
+                Transaction History: {drilldown.employee.name} &times;{" "}
+                {drilldown.provider.name}
               </span>
-            ) : "Loading drilldown..."}
+            ) : (
+              "Loading drilldown..."
+            )}
           </DialogTitle>
         </DialogHeader>
 
         <div className="flex-1 overflow-auto min-h-0 -mx-6 px-6 py-2">
-          {isLoading && <div className="text-center py-8 text-muted-foreground">Loading...</div>}
-          
+          {isLoading && (
+            <div className="text-center py-8 text-muted-foreground">
+              Loading...
+            </div>
+          )}
+
           {drilldown && (
             <div className="space-y-6">
               <div className="grid grid-cols-2 gap-4">
@@ -242,15 +345,25 @@ function DrilldownModal({
                   <CardContent className="p-4 flex justify-between items-center">
                     <span className="text-sm font-medium">Initial Balance</span>
                     <span className="text-lg font-mono font-bold">
-                      {new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(drilldown.initialBalance)}
+                      {new Intl.NumberFormat("fr-TN", {
+                        style: "currency",
+                        currency: "TND",
+                        minimumFractionDigits: 3,
+                      }).format(drilldown.initialBalance)}
                     </span>
                   </CardContent>
                 </Card>
                 <Card className="bg-primary/10 border-primary/20 shadow-none">
                   <CardContent className="p-4 flex justify-between items-center">
-                    <span className="text-sm font-medium text-primary">Current Exposure</span>
+                    <span className="text-sm font-medium text-primary">
+                      Current Exposure
+                    </span>
                     <span className="text-xl font-mono font-bold text-primary">
-                      {new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(drilldown.balance)}
+                      {new Intl.NumberFormat("fr-TN", {
+                        style: "currency",
+                        currency: "TND",
+                        minimumFractionDigits: 3,
+                      }).format(drilldown.balance)}
                     </span>
                   </CardContent>
                 </Card>
@@ -269,27 +382,41 @@ function DrilldownModal({
                   <TableBody>
                     {drilldown.transactions.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={4} className="text-center text-muted-foreground py-8">
+                        <TableCell
+                          colSpan={4}
+                          className="text-center text-muted-foreground py-8"
+                        >
                           No transactions found
                         </TableCell>
                       </TableRow>
                     ) : (
                       drilldown.transactions.map((t) => (
                         <TableRow key={`${t.type}-${t.id}`}>
-                          <TableCell className="font-mono text-xs">{format(new Date(t.date), "yyyy-MM-dd")}</TableCell>
+                          <TableCell className="font-mono text-xs">
+                            {format(new Date(t.date), "yyyy-MM-dd")}
+                          </TableCell>
                           <TableCell className="capitalize text-xs font-medium">
-                            <span className={
-                              t.type === 'facture' ? 'text-destructive' :
-                              t.type === 'remboursement' ? 'text-success' : 'text-warning'
-                            }>
+                            <span
+                              className={
+                                t.type === "facture"
+                                  ? "text-destructive"
+                                  : t.type === "remboursement"
+                                    ? "text-success"
+                                    : "text-warning"
+                              }
+                            >
                               {t.type}
                             </span>
                           </TableCell>
                           <TableCell className="text-xs text-muted-foreground">
-                            {t.cycle ? `Cycle ${t.cycle}` : '-'}
+                            {t.cycle ? `Cycle ${t.cycle}` : "-"}
                           </TableCell>
                           <TableCell className="text-right font-mono text-xs">
-                            {new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(t.amount)}
+                            {new Intl.NumberFormat("fr-TN", {
+                              style: "currency",
+                              currency: "TND",
+                              minimumFractionDigits: 3,
+                            }).format(t.amount)}
                           </TableCell>
                         </TableRow>
                       ))

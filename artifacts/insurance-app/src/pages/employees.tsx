@@ -48,17 +48,17 @@ export default function Employees() {
 
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingEmployee, setEditingEmployee] = useState<Employee | null>(null);
-  const [formData, setFormData] = useState({ name: "" });
+  const [formData, setFormData] = useState({ name: "", customId: "" });
 
   const [deleteId, setDeleteId] = useState<number | null>(null);
 
   const handleOpenForm = (employee?: Employee) => {
     if (employee) {
       setEditingEmployee(employee);
-      setFormData({ name: employee.name });
+      setFormData({ name: employee.name, customId: employee.customId ? String(employee.customId) : "" });
     } else {
       setEditingEmployee(null);
-      setFormData({ name: "" });
+      setFormData({ name: "", customId: "" });
     }
     setIsFormOpen(true);
   };
@@ -67,9 +67,15 @@ export default function Employees() {
     e.preventDefault();
     if (!formData.name) return;
 
+    const payload: { name: string; customId?: number } = { name: formData.name };
+    if (formData.customId.trim()) {
+      const parsed = parseInt(formData.customId.trim(), 10);
+      if (!isNaN(parsed)) payload.customId = parsed;
+    }
+
     if (editingEmployee) {
       updateMutation.mutate(
-        { id: editingEmployee.id, data: formData },
+        { id: editingEmployee.id, data: payload },
         {
           onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: getListEmployeesQueryKey() });
@@ -80,7 +86,7 @@ export default function Employees() {
       );
     } else {
       createMutation.mutate(
-        { data: formData },
+        { data: payload },
         {
           onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: getListEmployeesQueryKey() });
@@ -109,38 +115,81 @@ export default function Employees() {
   const handleImport = (data: any[]) => {
     if (data.length === 0) return;
     const keys = Object.keys(data[0]);
-    const names: string[] = [];
-
-    const knownKeys = ["name", "nom", "employee", "fullname", "full name", "employeename", "employee name"];
     const _n = (s: string) => s.toLowerCase().trim().replace(/[\s_\-]+/g, "");
-    const nameKey = keys.find(k => knownKeys.includes(_n(k)));
+
+    const knownNameKeys = ["name", "nom", "employee", "fullname", "fullname", "employeename", "employeename"];
+    const knownIdKeys = ["id", "customid", "employeeid", "matricule", "code", "numero", "no"];
+
+    let nameKey = keys.find(k => knownNameKeys.includes(_n(k)));
+    let idKey = keys.find(k => knownIdKeys.includes(_n(k)));
+
+    interface EmpEntry { name: string; customId?: number }
+    const entries: EmpEntry[] = [];
 
     if (nameKey) {
       data.forEach(row => {
-        const v = String(row[nameKey] ?? "").trim();
-        if (v) names.push(v);
+        const name = String(row[nameKey!] ?? "").trim();
+        const rawId = idKey ? row[idKey!] : undefined;
+        const customId = rawId != null && !isNaN(Number(rawId)) && Number(rawId) > 0
+          ? Number(rawId) : undefined;
+        if (name) entries.push({ name, ...(customId ? { customId } : {}) });
       });
     } else {
+      let numericKey: string | undefined;
+      let stringKey: string | undefined;
+
       for (const key of keys) {
         const colVals = data.map(r => r[key]);
-        const strVals = colVals.filter(v => typeof v === "string" && v.trim().length > 1 && isNaN(Number(v.trim())));
-        if (strVals.length >= data.length * 0.4) {
-          if (isNaN(Number(key.trim())) && key.trim().length > 1) names.push(key.trim());
-          strVals.forEach(v => { const s = String(v).trim(); if (s) names.push(s); });
-          break;
-        }
+        const numericVals = colVals.filter(v => typeof v === "number" && !isNaN(v) && v > 0);
+        const stringVals = colVals.filter(v => typeof v === "string" && v.trim().length > 1 && isNaN(Number(v.trim())));
+
+        if (!numericKey && numericVals.length >= data.length * 0.5) numericKey = key;
+        if (!stringKey && stringVals.length >= data.length * 0.4) stringKey = key;
+      }
+
+      if (!numericKey) {
+        const numColKeys = keys.filter(k => !isNaN(Number(k.trim())) && Number(k.trim()) > 0);
+        if (numColKeys.length > 0) numericKey = numColKeys[0];
+      }
+
+      if (stringKey) {
+        const firstName = stringKey.trim();
+        const firstId = numericKey && !isNaN(Number(numericKey)) ? Number(numericKey) : undefined;
+        if (firstName) entries.push({ name: firstName, ...(firstId ? { customId: firstId } : {}) });
+
+        data.forEach(row => {
+          const name = String(row[stringKey!] ?? "").trim();
+          const rawId = numericKey ? row[numericKey!] : undefined;
+          const customId = rawId != null && typeof rawId === "number" && !isNaN(rawId) && rawId > 0
+            ? rawId : undefined;
+          if (name && isNaN(Number(name))) entries.push({ name, ...(customId ? { customId } : {}) });
+        });
       }
     }
 
-    const formattedData = [...new Set(names)].filter(n => n.length > 0).map(name => ({ name }));
+    const seenNames = new Set<string>();
+    const seenIds = new Set<number>();
+    const deduped = entries.filter(e => {
+      if (seenNames.has(e.name)) return false;
+      if (e.customId && seenIds.has(e.customId)) return false;
+      seenNames.add(e.name);
+      if (e.customId) seenIds.add(e.customId);
+      return true;
+    });
+
+    if (deduped.length === 0) {
+      toast({ title: "No employees found in file", variant: "destructive" });
+      return;
+    }
+
     importMutation.mutate(
-      { data: { employees: formattedData } },
+      { data: { employees: deduped as any } },
       {
         onSuccess: (res) => {
           queryClient.invalidateQueries({ queryKey: getListEmployeesQueryKey() });
           toast({ 
             title: `Import successful`,
-            description: `Imported ${res.imported} employees. ${res.errors.length > 0 ? `Errors: ${res.errors.join(", ")}` : ''}`
+            description: `Imported ${res.imported} employees.${res.errors.length > 0 ? ` Errors: ${res.errors.join(", ")}` : ""}`
           });
         }
       }
@@ -154,12 +203,12 @@ export default function Employees() {
         <div className="flex gap-2">
           <ExcelImportPreview 
             onImport={handleImport}
-            expectedColumns={["name"]}
+            expectedColumns={["id (optional)", "name"]}
             title="Import Employees"
             isImporting={importMutation.isPending}
           />
           <ExcelExportButton 
-            data={employees.map(e => ({ id: e.displayId, name: e.name }))} 
+            data={employees.map(e => ({ id: e.customId ?? e.id, name: e.name }))} 
             filename="employees" 
           />
           <Button onClick={() => handleOpenForm()}>Add Employee</Button>
@@ -226,6 +275,16 @@ export default function Employees() {
               <DialogTitle>{editingEmployee ? "Edit Employee" : "Add Employee"}</DialogTitle>
             </DialogHeader>
             <div className="space-y-4 py-4">
+              <div className="space-y-2">
+                <Label htmlFor="customId">Employee ID <span className="text-muted-foreground text-xs">(optional)</span></Label>
+                <Input 
+                  id="customId" 
+                  type="number"
+                  placeholder="e.g. 29"
+                  value={formData.customId} 
+                  onChange={e => setFormData({ ...formData, customId: e.target.value })} 
+                />
+              </div>
               <div className="space-y-2">
                 <Label htmlFor="name">Name</Label>
                 <Input 

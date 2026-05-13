@@ -12,6 +12,8 @@ export interface HealthStatus {
 export interface Employee {
   id: number;
   name: string;
+  /** Custom employee number (e.g. from imported data) */
+  customId?: number;
   /** Formatted as 001, 023, etc. */
   displayId?: string;
 }
@@ -19,6 +21,8 @@ export interface Employee {
 export interface EmployeeInput {
   /** @minLength 1 */
   name: string;
+  /** Optional custom employee number */
+  customId?: number;
 }
 
 export interface EmployeeBulkImport {

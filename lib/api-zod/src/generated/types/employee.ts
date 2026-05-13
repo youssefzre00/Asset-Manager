@@ -9,6 +9,8 @@
 export interface Employee {
   id: number;
   name: string;
+  /** Custom employee number (e.g. from imported data) */
+  customId?: number;
   /** Formatted as 001, 023, etc. */
   displayId?: string;
 }

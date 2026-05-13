@@ -1,20 +1,39 @@
 import { useState } from "react";
-import { 
-  useListDeductions, 
-  useCreateDeduction, 
+import {
+  useListDeductions,
+  useCreateDeduction,
   useDeleteDeduction,
   useImportDeductions,
   getListDeductionsQueryKey,
   useListEmployees,
-  useListProviders
+  useListProviders,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Trash2 } from "lucide-react";
 import { ExcelImportPreview } from "@/components/ExcelImportPreview";
@@ -37,7 +56,7 @@ export default function Deductions() {
     employeeId: employeeId !== "all" ? Number(employeeId) : undefined,
     providerId: providerId !== "all" ? Number(providerId) : undefined,
     dateFrom: dateFrom || undefined,
-    dateTo: dateTo || undefined
+    dateTo: dateTo || undefined,
   });
 
   const queryClient = useQueryClient();
@@ -48,30 +67,50 @@ export default function Deductions() {
   const importMutation = useImportDeductions();
 
   const [isFormOpen, setIsFormOpen] = useState(false);
-  const [formData, setFormData] = useState({ date: new Date().toISOString().split('T')[0], cycle: "10", employeeId: "", providerId: "", amount: "" });
+  const [formData, setFormData] = useState({
+    date: new Date().toISOString().split("T")[0],
+    cycle: "10",
+    employeeId: "",
+    providerId: "",
+    amount: "",
+  });
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.date || !formData.employeeId || !formData.providerId || !formData.amount) return;
+    if (
+      !formData.date ||
+      !formData.employeeId ||
+      !formData.providerId ||
+      !formData.amount
+    )
+      return;
 
     createMutation.mutate(
-      { 
-        data: { 
-          date: formData.date, 
+      {
+        data: {
+          date: formData.date,
           cycle: Number(formData.cycle) as any,
-          employeeId: Number(formData.employeeId), 
-          providerId: Number(formData.providerId), 
-          amount: parseFloat(formData.amount) 
-        } 
+          employeeId: Number(formData.employeeId),
+          providerId: Number(formData.providerId),
+          amount: parseFloat(formData.amount),
+        },
       },
       {
         onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: getListDeductionsQueryKey() });
+          queryClient.invalidateQueries({
+            queryKey: getListDeductionsQueryKey(),
+          });
           setIsFormOpen(false);
-          setFormData({ date: new Date().toISOString().split('T')[0], cycle: cycleTab, employeeId: "", providerId: "", amount: "" });
+          setFormData({
+            date: new Date().toISOString().split("T")[0],
+            cycle: cycleTab,
+            employeeId: "",
+            providerId: "",
+            amount: "",
+          });
           toast({ title: "Deduction created successfully" });
-        }
-      }
+        },
+      },
     );
   };
 
@@ -80,33 +119,76 @@ export default function Deductions() {
       { id },
       {
         onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: getListDeductionsQueryKey() });
+          queryClient.invalidateQueries({
+            queryKey: getListDeductionsQueryKey(),
+          });
           toast({ title: "Deduction deleted successfully" });
-        }
-      }
+        },
+      },
     );
   };
+  const [search, setSearch] = useState("");
+
+  const filteredEmployees = employees.filter((e) =>
+    e.name.toLowerCase().includes(search.toLowerCase()),
+  );
 
   const handleImport = (data: any[]) => {
-    const formattedData = data.map(row => ({
-      date: String(getField(row, "date", "Date", "DATE") ?? "").trim(),
-      cycle: Number(getField(row, "cycle", "Cycle", "CYCLE") ?? cycleTab) as 10 | 25,
-      employeeId: Number(getField(row, "employee_id", "employeeId", "Employee ID", "EmployeeID", "id employe", "matricule") ?? 0),
-      providerId: Number(getField(row, "provider_id", "providerId", "Provider ID", "ProviderID", "id prestataire") ?? 0),
-      amount: parseFloat(String(getField(row, "amount", "Amount", "montant", "Montant") ?? "0")),
-    })).filter(f => f.date && f.employeeId && f.providerId && !isNaN(f.amount) && f.amount > 0);
+    const formattedData = data
+      .map((row) => ({
+        date: String(getField(row, "date", "Date", "DATE") ?? "").trim(),
+        cycle: Number(getField(row, "cycle", "Cycle", "CYCLE") ?? cycleTab) as
+          | 10
+          | 25,
+        employeeId: Number(
+          getField(
+            row,
+            "employee_id",
+            "employeeId",
+            "Employee ID",
+            "EmployeeID",
+            "id employe",
+            "matricule",
+          ) ?? 0,
+        ),
+        providerId: Number(
+          getField(
+            row,
+            "provider_id",
+            "providerId",
+            "Provider ID",
+            "ProviderID",
+            "id prestataire",
+          ) ?? 0,
+        ),
+        amount: parseFloat(
+          String(
+            getField(row, "amount", "Amount", "montant", "Montant") ?? "0",
+          ),
+        ),
+      }))
+      .filter(
+        (f) =>
+          f.date &&
+          f.employeeId &&
+          f.providerId &&
+          !isNaN(f.amount) &&
+          f.amount > 0,
+      );
 
     importMutation.mutate(
       { data: { deductions: formattedData } },
       {
         onSuccess: (res) => {
-          queryClient.invalidateQueries({ queryKey: getListDeductionsQueryKey() });
-          toast({ 
-            title: `Import successful`,
-            description: `Imported ${res.imported} deductions. ${res.errors.length > 0 ? `Errors: ${res.errors.join(", ")}` : ''}`
+          queryClient.invalidateQueries({
+            queryKey: getListDeductionsQueryKey(),
           });
-        }
-      }
+          toast({
+            title: `Import successful`,
+            description: `Imported ${res.imported} deductions. ${res.errors.length > 0 ? `Errors: ${res.errors.join(", ")}` : ""}`,
+          });
+        },
+      },
     );
   };
 
@@ -115,25 +197,39 @@ export default function Deductions() {
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold tracking-tight">Déductions</h1>
         <div className="flex gap-2">
-          <ExcelImportPreview 
+          <ExcelImportPreview
             onImport={handleImport}
-            expectedColumns={["date", "cycle", "employee_id", "provider_id", "amount"]}
+            expectedColumns={[
+              "date",
+              "cycle",
+              "employee_id",
+              "provider_id",
+              "amount",
+            ]}
             title="Import Déductions"
             isImporting={importMutation.isPending}
           />
-          <Button onClick={() => {
-            setFormData(prev => ({ ...prev, cycle: cycleTab }));
-            setIsFormOpen(true);
-          }}>Add Déduction</Button>
+          <Button
+            onClick={() => {
+              setFormData((prev) => ({ ...prev, cycle: cycleTab }));
+              setIsFormOpen(true);
+            }}
+          >
+            Add Déduction
+          </Button>
         </div>
       </div>
 
-      <Tabs value={cycleTab} onValueChange={setCycleTab} className="flex-1 flex flex-col min-h-0">
+      <Tabs
+        value={cycleTab}
+        onValueChange={setCycleTab}
+        className="flex-1 flex flex-col min-h-0"
+      >
         <TabsList className="grid w-full grid-cols-2 max-w-[400px]">
           <TabsTrigger value="10">Cycle 10</TabsTrigger>
           <TabsTrigger value="25">Cycle 25</TabsTrigger>
         </TabsList>
-        
+
         <div className="flex flex-wrap gap-4 p-4 bg-card rounded-lg border flex-shrink-0 mt-4">
           <div className="space-y-1">
             <Label className="text-xs">Employee</Label>
@@ -143,11 +239,16 @@ export default function Deductions() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Employees</SelectItem>
-                {employees.map(e => <SelectItem key={e.id} value={e.id.toString()}>{e.displayId ? `${e.displayId} - ` : ''}{e.name}</SelectItem>)}
+                {employees.map((e) => (
+                  <SelectItem key={e.id} value={e.id.toString()}>
+                    {e.displayId ? `${e.displayId} - ` : ""}
+                    {e.name}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
-          
+
           <div className="space-y-1">
             <Label className="text-xs">Provider</Label>
             <Select value={providerId} onValueChange={setProviderId}>
@@ -156,30 +257,69 @@ export default function Deductions() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Providers</SelectItem>
-                {providers.map(p => <SelectItem key={p.id} value={p.id.toString()}>{p.displayId ? `${p.displayId} - ` : ''}{p.name}</SelectItem>)}
+                {providers.map((p) => (
+                  <SelectItem key={p.id} value={p.id.toString()}>
+                    {p.displayId ? `${p.displayId} - ` : ""}
+                    {p.name}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
 
           <div className="space-y-1">
             <Label className="text-xs">Date From</Label>
-            <Input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className="w-[140px] h-8 text-xs" />
+            <Input
+              type="date"
+              value={dateFrom}
+              onChange={(e) => setDateFrom(e.target.value)}
+              className="w-[140px] h-8 text-xs"
+            />
           </div>
           <div className="space-y-1">
             <Label className="text-xs">Date To</Label>
-            <Input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="w-[140px] h-8 text-xs" />
+            <Input
+              type="date"
+              value={dateTo}
+              onChange={(e) => setDateTo(e.target.value)}
+              className="w-[140px] h-8 text-xs"
+            />
           </div>
-          
-          <Button variant="outline" size="sm" className="h-8 text-xs ml-auto self-end" onClick={() => { setEmployeeId("all"); setProviderId("all"); setDateFrom(""); setDateTo(""); }}>
+
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-8 text-xs ml-auto self-end"
+            onClick={() => {
+              setEmployeeId("all");
+              setProviderId("all");
+              setDateFrom("");
+              setDateTo("");
+            }}
+          >
             Reset Filters
           </Button>
         </div>
 
-        <TabsContent value="10" className="flex-1 mt-4 overflow-hidden rounded-lg border bg-card data-[state=active]:flex flex-col">
-          <DeductionsTable deductions={deductions} isLoading={isLoading} onDelete={handleDelete} />
+        <TabsContent
+          value="10"
+          className="flex-1 mt-4 overflow-hidden rounded-lg border bg-card data-[state=active]:flex flex-col"
+        >
+          <DeductionsTable
+            deductions={deductions}
+            isLoading={isLoading}
+            onDelete={handleDelete}
+          />
         </TabsContent>
-        <TabsContent value="25" className="flex-1 mt-4 overflow-hidden rounded-lg border bg-card data-[state=active]:flex flex-col">
-          <DeductionsTable deductions={deductions} isLoading={isLoading} onDelete={handleDelete} />
+        <TabsContent
+          value="25"
+          className="flex-1 mt-4 overflow-hidden rounded-lg border bg-card data-[state=active]:flex flex-col"
+        >
+          <DeductionsTable
+            deductions={deductions}
+            isLoading={isLoading}
+            onDelete={handleDelete}
+          />
         </TabsContent>
       </Tabs>
 
@@ -192,12 +332,24 @@ export default function Deductions() {
             <div className="space-y-4 py-4">
               <div className="space-y-2">
                 <Label>Date</Label>
-                <Input type="date" value={formData.date} onChange={e => setFormData({ ...formData, date: e.target.value })} required />
+                <Input
+                  type="date"
+                  value={formData.date}
+                  onChange={(e) =>
+                    setFormData({ ...formData, date: e.target.value })
+                  }
+                  required
+                />
               </div>
               <div className="space-y-2">
                 <Label>Cycle</Label>
-                <Select value={formData.cycle} onValueChange={v => setFormData({ ...formData, cycle: v })}>
-                  <SelectTrigger><SelectValue placeholder="Select Cycle" /></SelectTrigger>
+                <Select
+                  value={formData.cycle}
+                  onValueChange={(v) => setFormData({ ...formData, cycle: v })}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select Cycle" />
+                  </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="10">Cycle 10</SelectItem>
                     <SelectItem value="25">Cycle 25</SelectItem>
@@ -206,30 +358,77 @@ export default function Deductions() {
               </div>
               <div className="space-y-2">
                 <Label>Employee</Label>
-                <Select value={formData.employeeId} onValueChange={v => setFormData({ ...formData, employeeId: v })}>
-                  <SelectTrigger><SelectValue placeholder="Select Employee" /></SelectTrigger>
+                <Select
+                  value={formData.employeeId}
+                  onValueChange={(v) =>
+                    setFormData({ ...formData, employeeId: v })
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select Employee" />
+                  </SelectTrigger>
                   <SelectContent>
-                    {employees.map(e => <SelectItem key={e.id} value={e.id.toString()}>{e.name}</SelectItem>)}
+                    <div className="p-2">
+                      <input
+                        className="w-full border px-2 py-1 text-sm rounded"
+                        placeholder="Search employee..."
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                      />
+                    </div>
+
+                    {filteredEmployees.map((e) => (
+                      <SelectItem key={e.id} value={e.id.toString()}>
+                        {e.name}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-2">
                 <Label>Provider</Label>
-                <Select value={formData.providerId} onValueChange={v => setFormData({ ...formData, providerId: v })}>
-                  <SelectTrigger><SelectValue placeholder="Select Provider" /></SelectTrigger>
+                <Select
+                  value={formData.providerId}
+                  onValueChange={(v) =>
+                    setFormData({ ...formData, providerId: v })
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select Provider" />
+                  </SelectTrigger>
                   <SelectContent>
-                    {providers.map(p => <SelectItem key={p.id} value={p.id.toString()}>{p.name}</SelectItem>)}
+                    {providers.map((p) => (
+                      <SelectItem key={p.id} value={p.id.toString()}>
+                        {p.name}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-2">
                 <Label>Amount</Label>
-                <Input type="number" step="0.01" value={formData.amount} onChange={e => setFormData({ ...formData, amount: e.target.value })} required />
+                <Input
+                  type="number"
+                  step="0.01"
+                  value={formData.amount}
+                  onChange={(e) =>
+                    setFormData({ ...formData, amount: e.target.value })
+                  }
+                  required
+                />
               </div>
             </div>
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setIsFormOpen(false)}>Cancel</Button>
-              <Button type="submit" disabled={createMutation.isPending}>Save</Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setIsFormOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={createMutation.isPending}>
+                Save
+              </Button>
             </DialogFooter>
           </form>
         </DialogContent>
@@ -238,7 +437,15 @@ export default function Deductions() {
   );
 }
 
-function DeductionsTable({ deductions, isLoading, onDelete }: { deductions: any[], isLoading: boolean, onDelete: (id: number) => void }) {
+function DeductionsTable({
+  deductions,
+  isLoading,
+  onDelete,
+}: {
+  deductions: any[];
+  isLoading: boolean;
+  onDelete: (id: number) => void;
+}) {
   return (
     <div className="flex-1 overflow-auto">
       <Table>
@@ -253,18 +460,45 @@ function DeductionsTable({ deductions, isLoading, onDelete }: { deductions: any[
         </TableHeader>
         <TableBody>
           {isLoading ? (
-            <TableRow><TableCell colSpan={5} className="text-center py-8 text-muted-foreground">Loading...</TableCell></TableRow>
+            <TableRow>
+              <TableCell
+                colSpan={5}
+                className="text-center py-8 text-muted-foreground"
+              >
+                Loading...
+              </TableCell>
+            </TableRow>
           ) : deductions.length === 0 ? (
-            <TableRow><TableCell colSpan={5} className="text-center py-8 text-muted-foreground">No records found.</TableCell></TableRow>
+            <TableRow>
+              <TableCell
+                colSpan={5}
+                className="text-center py-8 text-muted-foreground"
+              >
+                No records found.
+              </TableCell>
+            </TableRow>
           ) : (
-            deductions.map(item => (
+            deductions.map((item) => (
               <TableRow key={item.id}>
-                <TableCell className="font-mono text-xs">{format(new Date(item.date), "yyyy-MM-dd")}</TableCell>
+                <TableCell className="font-mono text-xs">
+                  {format(new Date(item.date), "yyyy-MM-dd")}
+                </TableCell>
                 <TableCell className="text-sm">{item.employeeName}</TableCell>
                 <TableCell className="text-sm">{item.providerName}</TableCell>
-                <TableCell className="text-right font-mono text-sm text-warning">{new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(item.amount)}</TableCell>
+                <TableCell className="text-right font-mono text-sm text-warning">
+                  {new Intl.NumberFormat("en-US", {
+                    style: "currency",
+                    currency: "TND",
+                    minimumFractionDigits: 3,
+                  }).format(item.amount)}
+                </TableCell>
                 <TableCell className="text-right">
-                  <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => onDelete(item.id)}>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 text-destructive"
+                    onClick={() => onDelete(item.id)}
+                  >
                     <Trash2 className="h-4 w-4" />
                   </Button>
                 </TableCell>

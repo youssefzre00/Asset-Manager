@@ -653,6 +653,9 @@ components:
           type: integer
         name:
           type: string
+        customId:
+          type: integer
+          description: Custom employee number (e.g. from imported data)
         displayId:
           type: string
           description: Formatted as 001, 023, etc.
@@ -664,6 +667,9 @@ components:
         name:
           type: string
           minLength: 1
+        customId:
+          type: integer
+          description: Optional custom employee number
 
     EmployeeBulkImport:
       type: object

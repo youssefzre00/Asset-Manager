@@ -20,6 +20,10 @@ export const HealthCheckResponse = zod.object({
 export const ListEmployeesResponseItem = zod.object({
   id: zod.number(),
   name: zod.string(),
+  customId: zod
+    .number()
+    .optional()
+    .describe("Custom employee number (e.g. from imported data)"),
   displayId: zod.string().optional().describe("Formatted as 001, 023, etc."),
 });
 export const ListEmployeesResponse = zod.array(ListEmployeesResponseItem);
@@ -30,6 +34,7 @@ export const ListEmployeesResponse = zod.array(ListEmployeesResponseItem);
 
 export const CreateEmployeeBody = zod.object({
   name: zod.string().min(1),
+  customId: zod.number().optional().describe("Optional custom employee number"),
 });
 
 export const GetEmployeeParams = zod.object({
@@ -39,6 +44,10 @@ export const GetEmployeeParams = zod.object({
 export const GetEmployeeResponse = zod.object({
   id: zod.number(),
   name: zod.string(),
+  customId: zod
+    .number()
+    .optional()
+    .describe("Custom employee number (e.g. from imported data)"),
   displayId: zod.string().optional().describe("Formatted as 001, 023, etc."),
 });
 
@@ -48,11 +57,16 @@ export const UpdateEmployeeParams = zod.object({
 
 export const UpdateEmployeeBody = zod.object({
   name: zod.string().min(1),
+  customId: zod.number().optional().describe("Optional custom employee number"),
 });
 
 export const UpdateEmployeeResponse = zod.object({
   id: zod.number(),
   name: zod.string(),
+  customId: zod
+    .number()
+    .optional()
+    .describe("Custom employee number (e.g. from imported data)"),
   displayId: zod.string().optional().describe("Formatted as 001, 023, etc."),
 });
 
@@ -68,6 +82,10 @@ export const ImportEmployeesBody = zod.object({
   employees: zod.array(
     zod.object({
       name: zod.string().min(1),
+      customId: zod
+        .number()
+        .optional()
+        .describe("Optional custom employee number"),
     }),
   ),
 });
@@ -372,6 +390,10 @@ export const GetDashboardMatrixResponse = zod.object({
     zod.object({
       id: zod.number(),
       name: zod.string(),
+      customId: zod
+        .number()
+        .optional()
+        .describe("Custom employee number (e.g. from imported data)"),
       displayId: zod
         .string()
         .optional()
@@ -409,6 +431,10 @@ export const GetDrilldownResponse = zod.object({
   employee: zod.object({
     id: zod.number(),
     name: zod.string(),
+    customId: zod
+      .number()
+      .optional()
+      .describe("Custom employee number (e.g. from imported data)"),
     displayId: zod.string().optional().describe("Formatted as 001, 023, etc."),
   }),
   provider: zod.object({
