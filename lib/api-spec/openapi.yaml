@@ -1,22 +1,27 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Health insurance management API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
-    description: Health operations
+  - name: employees
+  - name: providers
+  - name: initialBalances
+  - name: factures
+  - name: remboursements
+  - name: deductions
+  - name: dashboard
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +29,611 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # ── Employees ──────────────────────────────────────────────────────────────
+  /employees:
+    get:
+      operationId: listEmployees
+      tags: [employees]
+      summary: List all employees
+      responses:
+        "200":
+          description: List of employees
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Employee"
+    post:
+      operationId: createEmployee
+      tags: [employees]
+      summary: Create an employee
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EmployeeInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Employee"
+
+  /employees/{id}:
+    get:
+      operationId: getEmployee
+      tags: [employees]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Employee
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Employee"
+        "404":
+          description: Not found
+    put:
+      operationId: updateEmployee
+      tags: [employees]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EmployeeInput"
+      responses:
+        "200":
+          description: Updated employee
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Employee"
+    delete:
+      operationId: deleteEmployee
+      tags: [employees]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /employees/import:
+    post:
+      operationId: importEmployees
+      tags: [employees]
+      summary: Bulk import employees
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EmployeeBulkImport"
+      responses:
+        "200":
+          description: Import result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportResult"
+
+  # ── Providers ──────────────────────────────────────────────────────────────
+  /providers:
+    get:
+      operationId: listProviders
+      tags: [providers]
+      summary: List all providers
+      responses:
+        "200":
+          description: List of providers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Provider"
+    post:
+      operationId: createProvider
+      tags: [providers]
+      summary: Create a provider
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProviderInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Provider"
+
+  /providers/{id}:
+    get:
+      operationId: getProvider
+      tags: [providers]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Provider
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Provider"
+        "404":
+          description: Not found
+    put:
+      operationId: updateProvider
+      tags: [providers]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProviderInput"
+      responses:
+        "200":
+          description: Updated provider
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Provider"
+    delete:
+      operationId: deleteProvider
+      tags: [providers]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /providers/import:
+    post:
+      operationId: importProviders
+      tags: [providers]
+      summary: Bulk import providers
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProviderBulkImport"
+      responses:
+        "200":
+          description: Import result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportResult"
+
+  # ── Initial Balances ───────────────────────────────────────────────────────
+  /initial-balances:
+    get:
+      operationId: listInitialBalances
+      tags: [initialBalances]
+      summary: List all initial balances
+      responses:
+        "200":
+          description: List of initial balances
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/InitialBalance"
+    put:
+      operationId: upsertInitialBalance
+      tags: [initialBalances]
+      summary: Create or update an initial balance
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InitialBalanceInput"
+      responses:
+        "200":
+          description: Upserted initial balance
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InitialBalance"
+
+  # ── Factures ───────────────────────────────────────────────────────────────
+  /factures:
+    get:
+      operationId: listFactures
+      tags: [factures]
+      summary: List factures
+      parameters:
+        - name: employeeId
+          in: query
+          schema:
+            type: integer
+        - name: providerId
+          in: query
+          schema:
+            type: integer
+        - name: dateFrom
+          in: query
+          schema:
+            type: string
+        - name: dateTo
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of factures
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Facture"
+    post:
+      operationId: createFacture
+      tags: [factures]
+      summary: Create a facture
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FactureInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Facture"
+
+  /factures/{id}:
+    delete:
+      operationId: deleteFacture
+      tags: [factures]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /factures/import:
+    post:
+      operationId: importFactures
+      tags: [factures]
+      summary: Bulk import factures
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FactureBulkImport"
+      responses:
+        "200":
+          description: Import result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportResult"
+
+  # ── Remboursements ─────────────────────────────────────────────────────────
+  /remboursements:
+    get:
+      operationId: listRemboursements
+      tags: [remboursements]
+      summary: List remboursements
+      parameters:
+        - name: cycle
+          in: query
+          schema:
+            type: integer
+            enum: [10, 25]
+        - name: employeeId
+          in: query
+          schema:
+            type: integer
+        - name: providerId
+          in: query
+          schema:
+            type: integer
+        - name: dateFrom
+          in: query
+          schema:
+            type: string
+        - name: dateTo
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of remboursements
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Remboursement"
+    post:
+      operationId: createRemboursement
+      tags: [remboursements]
+      summary: Create a remboursement
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RemboursementInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Remboursement"
+
+  /remboursements/{id}:
+    delete:
+      operationId: deleteRemboursement
+      tags: [remboursements]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /remboursements/import:
+    post:
+      operationId: importRemboursements
+      tags: [remboursements]
+      summary: Bulk import remboursements
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RemboursementBulkImport"
+      responses:
+        "200":
+          description: Import result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportResult"
+
+  # ── Déductions ────────────────────────────────────────────────────────────
+  /deductions:
+    get:
+      operationId: listDeductions
+      tags: [deductions]
+      summary: List deductions
+      parameters:
+        - name: cycle
+          in: query
+          schema:
+            type: integer
+            enum: [10, 25]
+        - name: employeeId
+          in: query
+          schema:
+            type: integer
+        - name: providerId
+          in: query
+          schema:
+            type: integer
+        - name: dateFrom
+          in: query
+          schema:
+            type: string
+        - name: dateTo
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of deductions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Deduction"
+    post:
+      operationId: createDeduction
+      tags: [deductions]
+      summary: Create a deduction
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeductionInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Deduction"
+
+  /deductions/{id}:
+    delete:
+      operationId: deleteDeduction
+      tags: [deductions]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /deductions/import:
+    post:
+      operationId: importDeductions
+      tags: [deductions]
+      summary: Bulk import deductions
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeductionBulkImport"
+      responses:
+        "200":
+          description: Import result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportResult"
+
+  # ── Dashboard ──────────────────────────────────────────────────────────────
+  /dashboard/kpis:
+    get:
+      operationId: getDashboardKpis
+      tags: [dashboard]
+      summary: Get dashboard KPI metrics
+      parameters:
+        - name: cycle
+          in: query
+          schema:
+            type: integer
+            enum: [10, 25]
+        - name: employeeId
+          in: query
+          schema:
+            type: integer
+        - name: providerId
+          in: query
+          schema:
+            type: integer
+        - name: dateFrom
+          in: query
+          schema:
+            type: string
+        - name: dateTo
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: KPI metrics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardKpis"
+
+  /dashboard/matrix:
+    get:
+      operationId: getDashboardMatrix
+      tags: [dashboard]
+      summary: Get employee x provider balance matrix
+      parameters:
+        - name: cycle
+          in: query
+          schema:
+            type: integer
+            enum: [10, 25]
+        - name: dateFrom
+          in: query
+          schema:
+            type: string
+        - name: dateTo
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Balance matrix
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardMatrix"
+
+  /dashboard/drilldown:
+    get:
+      operationId: getDrilldown
+      tags: [dashboard]
+      summary: Get all transactions for a specific employee x provider pair
+      parameters:
+        - name: employeeId
+          in: query
+          required: true
+          schema:
+            type: integer
+        - name: providerId
+          in: query
+          required: true
+          schema:
+            type: integer
+        - name: cycle
+          in: query
+          schema:
+            type: integer
+            enum: [10, 25]
+        - name: dateFrom
+          in: query
+          schema:
+            type: string
+        - name: dateTo
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Drilldown transactions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DrilldownResult"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +644,311 @@ components:
       required:
         - status
 
+    # ── Employees ──────────────────────────────────────────────────────────
+    Employee:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        displayId:
+          type: string
+          description: Formatted as 001, 023, etc.
+
+    EmployeeInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+
+    EmployeeBulkImport:
+      type: object
+      required: [employees]
+      properties:
+        employees:
+          type: array
+          items:
+            $ref: "#/components/schemas/EmployeeInput"
+
+    # ── Providers ──────────────────────────────────────────────────────────
+    Provider:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        displayId:
+          type: string
+          description: Formatted as 01, 15, etc.
+
+    ProviderInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+
+    ProviderBulkImport:
+      type: object
+      required: [providers]
+      properties:
+        providers:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProviderInput"
+
+    # ── Initial Balances ───────────────────────────────────────────────────
+    InitialBalance:
+      type: object
+      required: [employeeId, providerId, amount]
+      properties:
+        employeeId:
+          type: integer
+        providerId:
+          type: integer
+        amount:
+          type: number
+
+    InitialBalanceInput:
+      type: object
+      required: [employeeId, providerId, amount]
+      properties:
+        employeeId:
+          type: integer
+        providerId:
+          type: integer
+        amount:
+          type: number
+
+    # ── Factures ───────────────────────────────────────────────────────────
+    Facture:
+      type: object
+      required: [id, date, employeeId, providerId, amount]
+      properties:
+        id:
+          type: integer
+        date:
+          type: string
+        employeeId:
+          type: integer
+        providerId:
+          type: integer
+        amount:
+          type: number
+        employeeName:
+          type: string
+        providerName:
+          type: string
+
+    FactureInput:
+      type: object
+      required: [date, employeeId, providerId, amount]
+      properties:
+        date:
+          type: string
+        employeeId:
+          type: integer
+        providerId:
+          type: integer
+        amount:
+          type: number
+
+    FactureBulkImport:
+      type: object
+      required: [factures]
+      properties:
+        factures:
+          type: array
+          items:
+            $ref: "#/components/schemas/FactureInput"
+
+    # ── Remboursements ─────────────────────────────────────────────────────
+    Remboursement:
+      type: object
+      required: [id, date, cycle, employeeId, providerId, amount]
+      properties:
+        id:
+          type: integer
+        date:
+          type: string
+        cycle:
+          type: integer
+          enum: [10, 25]
+        employeeId:
+          type: integer
+        providerId:
+          type: integer
+        amount:
+          type: number
+        employeeName:
+          type: string
+        providerName:
+          type: string
+
+    RemboursementInput:
+      type: object
+      required: [date, cycle, employeeId, providerId, amount]
+      properties:
+        date:
+          type: string
+        cycle:
+          type: integer
+          enum: [10, 25]
+        employeeId:
+          type: integer
+        providerId:
+          type: integer
+        amount:
+          type: number
+
+    RemboursementBulkImport:
+      type: object
+      required: [remboursements]
+      properties:
+        remboursements:
+          type: array
+          items:
+            $ref: "#/components/schemas/RemboursementInput"
+
+    # ── Déductions ────────────────────────────────────────────────────────
+    Deduction:
+      type: object
+      required: [id, date, cycle, employeeId, providerId, amount]
+      properties:
+        id:
+          type: integer
+        date:
+          type: string
+        cycle:
+          type: integer
+          enum: [10, 25]
+        employeeId:
+          type: integer
+        providerId:
+          type: integer
+        amount:
+          type: number
+        employeeName:
+          type: string
+        providerName:
+          type: string
+
+    DeductionInput:
+      type: object
+      required: [date, cycle, employeeId, providerId, amount]
+      properties:
+        date:
+          type: string
+        cycle:
+          type: integer
+          enum: [10, 25]
+        employeeId:
+          type: integer
+        providerId:
+          type: integer
+        amount:
+          type: number
+
+    DeductionBulkImport:
+      type: object
+      required: [deductions]
+      properties:
+        deductions:
+          type: array
+          items:
+            $ref: "#/components/schemas/DeductionInput"
+
+    # ── Dashboard ──────────────────────────────────────────────────────────
+    DashboardKpis:
+      type: object
+      required: [totalFactures, totalRemboursementsCycle10, totalRemboursementsCycle25, totalDeductions, globalExposure]
+      properties:
+        totalFactures:
+          type: number
+        totalRemboursementsCycle10:
+          type: number
+        totalRemboursementsCycle25:
+          type: number
+        totalDeductions:
+          type: number
+        globalExposure:
+          type: number
+
+    MatrixCell:
+      type: object
+      required: [employeeId, providerId, balance]
+      properties:
+        employeeId:
+          type: integer
+        providerId:
+          type: integer
+        balance:
+          type: number
+
+    DashboardMatrix:
+      type: object
+      required: [employees, providers, cells]
+      properties:
+        employees:
+          type: array
+          items:
+            $ref: "#/components/schemas/Employee"
+        providers:
+          type: array
+          items:
+            $ref: "#/components/schemas/Provider"
+        cells:
+          type: array
+          items:
+            $ref: "#/components/schemas/MatrixCell"
+
+    DrilldownTransaction:
+      type: object
+      required: [id, type, date, amount]
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+          enum: [facture, remboursement, deduction]
+        date:
+          type: string
+        amount:
+          type: number
+        cycle:
+          type: ["integer", "null"]
+
+    DrilldownResult:
+      type: object
+      required: [employee, provider, initialBalance, balance, transactions]
+      properties:
+        employee:
+          $ref: "#/components/schemas/Employee"
+        provider:
+          $ref: "#/components/schemas/Provider"
+        initialBalance:
+          type: number
+        balance:
+          type: number
+        transactions:
+          type: array
+          items:
+            $ref: "#/components/schemas/DrilldownTransaction"
+
+    ImportResult:
+      type: object
+      required: [imported, errors]
+      properties:
+        imported:
+          type: integer
+        errors:
+          type: array
+          items:
+            type: string

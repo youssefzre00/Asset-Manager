@@ -1,0 +1,248 @@
+import { useState } from "react";
+import { 
+  useListFactures, 
+  useCreateFacture, 
+  useDeleteFacture,
+  useImportFactures,
+  getListFacturesQueryKey,
+  useListEmployees,
+  useListProviders
+} from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Trash2 } from "lucide-react";
+import { ExcelImportPreview } from "@/components/ExcelImportPreview";
+import { useToast } from "@/hooks/use-toast";
+import { format } from "date-fns";
+
+export default function Factures() {
+  const [employeeId, setEmployeeId] = useState<string>("all");
+  const [providerId, setProviderId] = useState<string>("all");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
+
+  const { data: employees = [] } = useListEmployees();
+  const { data: providers = [] } = useListProviders();
+
+  const { data: factures = [], isLoading } = useListFactures({
+    employeeId: employeeId !== "all" ? Number(employeeId) : undefined,
+    providerId: providerId !== "all" ? Number(providerId) : undefined,
+    dateFrom: dateFrom || undefined,
+    dateTo: dateTo || undefined
+  });
+
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  const createMutation = useCreateFacture();
+  const deleteMutation = useDeleteFacture();
+  const importMutation = useImportFactures();
+
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [formData, setFormData] = useState({ date: new Date().toISOString().split('T')[0], employeeId: "", providerId: "", amount: "" });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!formData.date || !formData.employeeId || !formData.providerId || !formData.amount) return;
+
+    createMutation.mutate(
+      { 
+        data: { 
+          date: formData.date, 
+          employeeId: Number(formData.employeeId), 
+          providerId: Number(formData.providerId), 
+          amount: parseFloat(formData.amount) 
+        } 
+      },
+      {
+        onSuccess: () => {
+          queryClient.invalidateQueries({ queryKey: getListFacturesQueryKey() });
+          setIsFormOpen(false);
+          setFormData({ date: new Date().toISOString().split('T')[0], employeeId: "", providerId: "", amount: "" });
+          toast({ title: "Facture created successfully" });
+        }
+      }
+    );
+  };
+
+  const handleDelete = (id: number) => {
+    deleteMutation.mutate(
+      { id },
+      {
+        onSuccess: () => {
+          queryClient.invalidateQueries({ queryKey: getListFacturesQueryKey() });
+          toast({ title: "Facture deleted successfully" });
+        }
+      }
+    );
+  };
+
+  const handleImport = (data: any[]) => {
+    const formattedData = data.map(row => ({
+      date: row.date || row.Date || new Date().toISOString().split('T')[0],
+      employeeId: Number(row.employeeId || row.EmployeeId || row['Employee ID']),
+      providerId: Number(row.providerId || row.ProviderId || row['Provider ID']),
+      amount: parseFloat(row.amount || row.Amount || 0)
+    })).filter(f => f.employeeId && f.providerId && !isNaN(f.amount));
+
+    importMutation.mutate(
+      { data: { factures: formattedData } },
+      {
+        onSuccess: (res) => {
+          queryClient.invalidateQueries({ queryKey: getListFacturesQueryKey() });
+          toast({ 
+            title: `Import successful`,
+            description: `Imported ${res.imported} factures. ${res.errors.length > 0 ? `Errors: ${res.errors.join(", ")}` : ''}`
+          });
+        }
+      }
+    );
+  };
+
+  return (
+    <div className="space-y-6 flex flex-col h-full">
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-bold tracking-tight">Factures</h1>
+        <div className="flex gap-2">
+          <ExcelImportPreview 
+            onImport={handleImport}
+            columns={[
+              { key: 'date', label: 'Date' },
+              { key: 'employeeId', label: 'Employee ID' },
+              { key: 'providerId', label: 'Provider ID' },
+              { key: 'amount', label: 'Amount' }
+            ]}
+            title="Import Factures"
+            isImporting={importMutation.isPending}
+          />
+          <Button onClick={() => setIsFormOpen(true)}>Add Facture</Button>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap gap-4 p-4 bg-card rounded-lg border flex-shrink-0">
+        <div className="space-y-1">
+          <Label className="text-xs">Employee</Label>
+          <Select value={employeeId} onValueChange={setEmployeeId}>
+            <SelectTrigger className="w-[180px] h-8 text-xs">
+              <SelectValue placeholder="All Employees" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Employees</SelectItem>
+              {employees.map(e => <SelectItem key={e.id} value={e.id.toString()}>{e.displayId ? `${e.displayId} - ` : ''}{e.name}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
+        
+        <div className="space-y-1">
+          <Label className="text-xs">Provider</Label>
+          <Select value={providerId} onValueChange={setProviderId}>
+            <SelectTrigger className="w-[180px] h-8 text-xs">
+              <SelectValue placeholder="All Providers" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Providers</SelectItem>
+              {providers.map(p => <SelectItem key={p.id} value={p.id.toString()}>{p.displayId ? `${p.displayId} - ` : ''}{p.name}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="space-y-1">
+          <Label className="text-xs">Date From</Label>
+          <Input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className="w-[140px] h-8 text-xs" />
+        </div>
+        <div className="space-y-1">
+          <Label className="text-xs">Date To</Label>
+          <Input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="w-[140px] h-8 text-xs" />
+        </div>
+        
+        <Button variant="outline" size="sm" className="h-8 text-xs ml-auto self-end" onClick={() => { setEmployeeId("all"); setProviderId("all"); setDateFrom(""); setDateTo(""); }}>
+          Reset Filters
+        </Button>
+      </div>
+
+      <div className="flex-1 flex flex-col bg-card rounded-lg border min-h-0">
+        <div className="flex-1 overflow-auto">
+          <Table>
+            <TableHeader className="sticky top-0 bg-muted/50 z-10">
+              <TableRow>
+                <TableHead className="w-[150px]">Date</TableHead>
+                <TableHead>Employee</TableHead>
+                <TableHead>Provider</TableHead>
+                <TableHead className="text-right">Amount</TableHead>
+                <TableHead className="w-[80px] text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {isLoading ? (
+                <TableRow><TableCell colSpan={5} className="text-center py-8 text-muted-foreground">Loading...</TableCell></TableRow>
+              ) : factures.length === 0 ? (
+                <TableRow><TableCell colSpan={5} className="text-center py-8 text-muted-foreground">No factures found.</TableCell></TableRow>
+              ) : (
+                factures.map(facture => (
+                  <TableRow key={facture.id}>
+                    <TableCell className="font-mono text-xs">{format(new Date(facture.date), "yyyy-MM-dd")}</TableCell>
+                    <TableCell className="text-sm">{facture.employeeName}</TableCell>
+                    <TableCell className="text-sm">{facture.providerName}</TableCell>
+                    <TableCell className="text-right font-mono text-sm">{new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(facture.amount)}</TableCell>
+                    <TableCell className="text-right">
+                      <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => handleDelete(facture.id)}>
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </div>
+      </div>
+
+      <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
+        <DialogContent>
+          <form onSubmit={handleSubmit}>
+            <DialogHeader>
+              <DialogTitle>Add Facture</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4 py-4">
+              <div className="space-y-2">
+                <Label>Date</Label>
+                <Input type="date" value={formData.date} onChange={e => setFormData({ ...formData, date: e.target.value })} required />
+              </div>
+              <div className="space-y-2">
+                <Label>Employee</Label>
+                <Select value={formData.employeeId} onValueChange={v => setFormData({ ...formData, employeeId: v })}>
+                  <SelectTrigger><SelectValue placeholder="Select Employee" /></SelectTrigger>
+                  <SelectContent>
+                    {employees.map(e => <SelectItem key={e.id} value={e.id.toString()}>{e.name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label>Provider</Label>
+                <Select value={formData.providerId} onValueChange={v => setFormData({ ...formData, providerId: v })}>
+                  <SelectTrigger><SelectValue placeholder="Select Provider" /></SelectTrigger>
+                  <SelectContent>
+                    {providers.map(p => <SelectItem key={p.id} value={p.id.toString()}>{p.name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label>Amount</Label>
+                <Input type="number" step="0.01" value={formData.amount} onChange={e => setFormData({ ...formData, amount: e.target.value })} required />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setIsFormOpen(false)}>Cancel</Button>
+              <Button type="submit" disabled={createMutation.isPending}>Save</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

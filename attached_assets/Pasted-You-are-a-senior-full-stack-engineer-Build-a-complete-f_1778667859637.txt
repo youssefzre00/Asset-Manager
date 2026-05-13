@@ -1,0 +1,177 @@
+You are a senior full-stack engineer.
+
+Build a complete full-stack web application for internal company health insurance management.
+
+The system is an accounting-style platform that tracks insurance financial flows per employee, provider, and cycle.
+
+Use a simple but production-ready architecture that runs on Replit.
+
+Preferred stack:
+- Frontend: React (Vite) or Next.js
+- Backend: Node.js (Express)
+- Database: SQLite (for Replit simplicity)
+- Use REST API architecture
+- Keep code clean and modular
+
+====================================================
+🎯 CORE CONCEPT
+====================================================
+
+This system manages insurance financial transactions between:
+
+- Employees
+- Providers (CNAM, clinics, insurance companies, etc.)
+- Cycles (Cycle 10 and Cycle 25 per month)
+
+Everything is transaction-based. No stored balances.
+
+====================================================
+📊 DATA MODEL
+====================================================
+
+1. Employees
+- id (integer, display formatted as 001, 023)
+- name
+
+2. Providers
+- id (integer, display formatted as 01, 15)
+- name
+
+3. InitialBalances
+- employee_id
+- provider_id
+- amount
+
+4. Factures
+- id
+- date
+- employee_id
+- provider_id
+- amount
+
+5. Remboursements
+- id
+- date
+- cycle (10 or 25)
+- employee_id
+- provider_id
+- amount
+
+6. Déductions
+- id
+- date
+- cycle (10 or 25)
+- employee_id
+- provider_id
+- amount
+
+====================================================
+🧠 BUSINESS LOGIC
+====================================================
+
+All balances are computed dynamically.
+
+FINAL FORMULA PER (employee × provider × cycle):
+
+max(0,
+  initial_balance
+  + sum(factures)
+  - sum(remboursements)
+  - sum(deductions)
+)
+
+Rules:
+- Never store computed balances in DB
+- Always compute on demand
+- No negative values (minimum is 0)
+
+====================================================
+📈 DASHBOARD REQUIREMENTS
+====================================================
+
+Create a main dashboard that includes:
+
+1. KPI CARDS:
+- Total Factures
+- Total Remboursements Cycle 10
+- Total Remboursements Cycle 25
+- Total Déductions
+- Global Exposure
+
+2. MATRIX TABLE:
+Rows = Employees
+Columns = Providers
+Cells = computed final balance
+
+3. FILTERS:
+- Cycle (10 / 25 / All)
+- Employee
+- Provider
+- Date range
+
+4. DRILLDOWN VIEW:
+Click on any cell and show:
+- All transactions (factures, remboursements, deductions)
+- Sorted by date
+
+====================================================
+🧭 UI STRUCTURE (SIDEBAR)
+====================================================
+
+Create a sidebar navigation with:
+
+1. Dashboard
+2. Employees (CRUD + Excel import/export)
+3. Providers (CRUD + Excel import/export)
+4. Initial Balances (editable spreadsheet-like table)
+5. Factures (add + list + Excel import)
+6. Remboursements (Cycle 10 / Cycle 25)
+7. Déductions (Cycle 10 / Cycle 25)
+
+====================================================
+📥 IMPORT / EXPORT FEATURES
+====================================================
+
+- Excel import for Employees, Providers, Factures, Remboursements, Déductions
+- Downloadable Excel templates
+- Validate all data before saving
+- Show preview before confirming import
+
+====================================================
+⚙️ UI/UX REQUIREMENTS
+====================================================
+
+- Clean admin dashboard design
+- Spreadsheet-like tables (editable grid preferred)
+- Fast filtering and search
+- Modal forms for creation
+- Responsive layout
+- Simple modern UI (no overengineering)
+
+Recommended:
+- React + simple UI library OR basic Tailwind CSS
+- Table grid like AG Grid or TanStack Table
+
+====================================================
+🚫 STRICT RULES
+====================================================
+
+- No precomputed balances stored in database
+- All computations must be dynamic (server or frontend aggregation)
+- Always enforce max(0, value)
+- Transactions are immutable once created (no hidden logic changes)
+- Keep system simple and scalable
+
+====================================================
+🎯 FINAL GOAL
+====================================================
+
+Build a working MVP that allows:
+
+- Managing employees and providers
+- Tracking all insurance-related transactions
+- Handling cycles (10 and 25)
+- Computing balances per employee/provider
+- Providing a powerful financial dashboard
+
+The system should feel like a lightweight internal ERP for insurance tracking.
