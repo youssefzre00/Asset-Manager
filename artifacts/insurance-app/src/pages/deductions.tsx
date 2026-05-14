@@ -8,7 +8,7 @@ import {
   useListEmployees,
   useListProviders,
 } from "@workspace/api-client-react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Table,
   TableBody,
@@ -35,7 +35,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import { ExcelImportPreview } from "@/components/ExcelImportPreview";
 import { getField } from "@/lib/excel";
 import { useToast } from "@/hooks/use-toast";
@@ -74,7 +74,44 @@ export default function Deductions() {
     providerId: "",
     amount: "",
   });
+  const [isEditOpen, setIsEditOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState<any | null>(null);
+  const [editFormData, setEditFormData] = useState({
+    date: "",
+    cycle: "10",
+    employeeId: "",
+    providerId: "",
+    amount: "",
+  });
+  const updateMutation = useMutation({
+    mutationFn: async ({
+      id,
+      data,
+    }: {
+      id: number;
+      data: {
+        date: string;
+        cycle: 10 | 25;
+        employeeId: number;
+        providerId: number;
+        amount: number;
+      };
+    }) => {
+      const res = await fetch(`/api/deductions/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      if (!res.ok) throw new Error("Failed to update deduction");
+      return res.json();
+    },
+  });
 
+  const [editSearch, setEditSearch] = useState("");
+
+  const filteredEmployeesEdit = employees.filter((e) =>
+    e.name.toLowerCase().includes(editSearch.toLowerCase()),
+  );
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (
@@ -191,7 +228,60 @@ export default function Deductions() {
       },
     );
   };
+  const handleOpenEdit = (item: any) => {
+    setEditingItem(item);
+    // The list API returns employeeName/providerName but not raw IDs.
+    // Resolve IDs by matching names against the loaded lists.
+    const matchedEmployee = employees.find((e) => e.name === item.employeeName);
+    const matchedProvider = providers.find((p) => p.name === item.providerName);
+    setEditFormData({
+      date: format(new Date(item.date), "yyyy-MM-dd"),
+      cycle: String(item.cycle),
+      employeeId: matchedEmployee
+        ? String(matchedEmployee.id)
+        : String(item.employeeId ?? ""),
+      providerId: matchedProvider
+        ? String(matchedProvider.id)
+        : String(item.providerId ?? ""),
+      amount: String(item.amount),
+    });
+    setEditSearch("");
+    setIsEditOpen(true);
+  };
+  const handleUpdate = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingItem) return;
+    if (
+      !editFormData.date ||
+      !editFormData.employeeId ||
+      !editFormData.providerId ||
+      !editFormData.amount
+    )
+      return;
 
+    updateMutation.mutate(
+      {
+        id: editingItem.id,
+        data: {
+          date: editFormData.date,
+          cycle: Number(editFormData.cycle) as any,
+          employeeId: Number(editFormData.employeeId),
+          providerId: Number(editFormData.providerId),
+          amount: parseFloat(editFormData.amount),
+        },
+      },
+      {
+        onSuccess: () => {
+          queryClient.invalidateQueries({
+            queryKey: getListDeductionsQueryKey(),
+          });
+          setIsEditOpen(false);
+          setEditingItem(null);
+          toast({ title: "deduction updated successfully" });
+        },
+      },
+    );
+  };
   return (
     <div className="space-y-6 flex flex-col h-full">
       <div className="flex items-center justify-between">
@@ -310,6 +400,7 @@ export default function Deductions() {
             deductions={deductions}
             isLoading={isLoading}
             onDelete={handleDelete}
+            onEdit={handleOpenEdit}
             showCycle
           />
         </TabsContent>
@@ -320,6 +411,7 @@ export default function Deductions() {
           <DeductionsTable
             deductions={deductions}
             isLoading={isLoading}
+            onEdit={handleOpenEdit}
             onDelete={handleDelete}
           />
         </TabsContent>
@@ -330,6 +422,7 @@ export default function Deductions() {
           <DeductionsTable
             deductions={deductions}
             isLoading={isLoading}
+            onEdit={handleOpenEdit}
             onDelete={handleDelete}
           />
         </TabsContent>
@@ -445,6 +538,117 @@ export default function Deductions() {
           </form>
         </DialogContent>
       </Dialog>
+      <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
+        <DialogContent>
+          <form onSubmit={handleUpdate}>
+            <DialogHeader>
+              <DialogTitle>Edit Remboursement</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4 py-4">
+              <div className="space-y-2">
+                <Label>Date</Label>
+                <Input
+                  type="date"
+                  value={editFormData.date}
+                  onChange={(e) =>
+                    setEditFormData({ ...editFormData, date: e.target.value })
+                  }
+                  required
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Cycle</Label>
+                <Select
+                  value={editFormData.cycle}
+                  onValueChange={(v) =>
+                    setEditFormData({ ...editFormData, cycle: v })
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select Cycle" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="10">Cycle 10</SelectItem>
+                    <SelectItem value="25">Cycle 25</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label>Employee</Label>
+                <Select
+                  value={editFormData.employeeId}
+                  onValueChange={(v) =>
+                    setEditFormData({ ...editFormData, employeeId: v })
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select Employee" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <div className="p-2">
+                      <input
+                        className="w-full border px-2 py-1 text-sm rounded"
+                        placeholder="Search employee..."
+                        value={editSearch}
+                        onChange={(e) => setEditSearch(e.target.value)}
+                      />
+                    </div>
+                    {filteredEmployeesEdit.map((e) => (
+                      <SelectItem key={e.id} value={e.id.toString()}>
+                        {e.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label>Provider</Label>
+                <Select
+                  value={editFormData.providerId}
+                  onValueChange={(v) =>
+                    setEditFormData({ ...editFormData, providerId: v })
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select Provider" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {providers.map((p) => (
+                      <SelectItem key={p.id} value={p.id.toString()}>
+                        {p.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label>Amount</Label>
+                <Input
+                  type="number"
+                  step="0.01"
+                  value={editFormData.amount}
+                  onChange={(e) =>
+                    setEditFormData({ ...editFormData, amount: e.target.value })
+                  }
+                  required
+                />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setIsEditOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={updateMutation.isPending}>
+                {updateMutation.isPending ? "Saving..." : "Save Changes"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
@@ -453,10 +657,12 @@ function DeductionsTable({
   deductions,
   isLoading,
   onDelete,
+  onEdit,
   showCycle = false,
 }: {
   deductions: any[];
   isLoading: boolean;
+  onEdit: (item: any) => void;
   onDelete: (id: number) => void;
   showCycle?: boolean;
 }) {
@@ -477,13 +683,19 @@ function DeductionsTable({
         <TableBody>
           {isLoading ? (
             <TableRow>
-              <TableCell colSpan={colSpan} className="text-center py-8 text-muted-foreground">
+              <TableCell
+                colSpan={colSpan}
+                className="text-center py-8 text-muted-foreground"
+              >
                 Loading...
               </TableCell>
             </TableRow>
           ) : deductions.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={colSpan} className="text-center py-8 text-muted-foreground">
+              <TableCell
+                colSpan={colSpan}
+                className="text-center py-8 text-muted-foreground"
+              >
                 No records found.
               </TableCell>
             </TableRow>
@@ -508,14 +720,24 @@ function DeductionsTable({
                   }).format(item.amount)}
                 </TableCell>
                 <TableCell className="text-right">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8 text-destructive"
-                    onClick={() => onDelete(item.id)}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
+                  <div className="flex justify-end gap-1">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8 text-muted-foreground hover:text-foreground"
+                      onClick={() => onEdit(item)}
+                    >
+                      <Pencil className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8 text-destructive"
+                      onClick={() => onDelete(item.id)}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
                 </TableCell>
               </TableRow>
             ))

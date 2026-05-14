@@ -75,7 +75,7 @@ function exportMatrixToExcel(
   let grandTotal = 0;
 
   for (const emp of matrix.employees) {
-    const empLabel = `${emp.displayId ? `${emp.displayId} - ` : ""}${emp.name}`;
+    const empLabel = `${emp.customId ? `${emp.customId} - ` : ""}${emp.name}`;
     let rowTotal = 0;
     const rowValues = matrix.providers.map((prov: any, idx: number) => {
       const cell = matrix.cells.find(
@@ -251,7 +251,8 @@ export default function Dashboard() {
             className="h-8 text-xs gap-1.5"
             disabled={!matrix || matrix.employees.length === 0}
             onClick={() =>
-              matrix && exportMatrixToExcel(matrix, kpis, cycle, dateFrom, dateTo)
+              matrix &&
+              exportMatrixToExcel(matrix, kpis, cycle, dateFrom, dateTo)
             }
           >
             <Download className="h-3.5 w-3.5" />
@@ -289,7 +290,7 @@ export default function Dashboard() {
                 {matrix.employees.map((emp) => (
                   <TableRow key={emp.id} className="hover:bg-muted/30">
                     <TableCell className="border-r font-medium text-xs bg-muted/10 sticky left-0 shadow-[1px_0_0_0_#e2e8f0]">
-                      {emp.displayId ? `${emp.displayId} - ` : ""}
+                      {emp.customId ? `${emp.customId} - ` : ""}
                       {emp.name}
                     </TableCell>
                     {matrix.providers.map((prov) => {
