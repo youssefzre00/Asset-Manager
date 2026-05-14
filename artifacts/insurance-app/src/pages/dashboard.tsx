@@ -47,7 +47,6 @@ export default function Dashboard() {
     dateFrom: dateFrom || undefined,
     dateTo: dateTo || undefined,
   });
-
   const { data: matrix } = useGetDashboardMatrix({
     cycle: cycleParam,
     dateFrom: dateFrom || undefined,
@@ -252,7 +251,6 @@ export default function Dashboard() {
     </div>
   );
 }
-
 function KpiCard({
   title,
   value,

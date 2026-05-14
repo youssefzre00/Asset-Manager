@@ -314,8 +314,7 @@ export default function Factures() {
                     <TableCell className="text-right font-mono text-sm">
                       {new Intl.NumberFormat("en-US", {
                         style: "currency",
-                        currency: "TND",
-                        minimumFractionDigits: 3,
+                        currency: "USD",
                       }).format(facture.amount)}
                     </TableCell>
                     <TableCell className="text-right">

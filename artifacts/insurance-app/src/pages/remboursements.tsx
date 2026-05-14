@@ -42,7 +42,7 @@ import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 
 export default function Remboursements() {
-  const [cycleTab, setCycleTab] = useState<string>("10");
+  const [cycleTab, setCycleTab] = useState<string>("all");
   const [employeeId, setEmployeeId] = useState<string>("all");
   const [providerId, setProviderId] = useState<string>("all");
   const [dateFrom, setDateFrom] = useState("");
@@ -52,7 +52,7 @@ export default function Remboursements() {
   const { data: providers = [] } = useListProviders();
 
   const { data: remboursements = [], isLoading } = useListRemboursements({
-    cycle: Number(cycleTab) as any,
+    cycle: cycleTab !== "all" ? (Number(cycleTab) as any) : undefined,
     employeeId: employeeId !== "all" ? Number(employeeId) : undefined,
     providerId: providerId !== "all" ? Number(providerId) : undefined,
     dateFrom: dateFrom || undefined,
@@ -225,7 +225,8 @@ export default function Remboursements() {
         onValueChange={setCycleTab}
         className="flex-1 flex flex-col min-h-0"
       >
-        <TabsList className="grid w-full grid-cols-2 max-w-[400px]">
+        <TabsList className="grid w-full grid-cols-3 max-w-[450px]">
+          <TabsTrigger value="all">All Cycles</TabsTrigger>
           <TabsTrigger value="10">Cycle 10</TabsTrigger>
           <TabsTrigger value="25">Cycle 25</TabsTrigger>
         </TabsList>
@@ -301,6 +302,17 @@ export default function Remboursements() {
           </Button>
         </div>
 
+        <TabsContent
+          value="all"
+          className="flex-1 mt-4 overflow-hidden rounded-lg border bg-card data-[state=active]:flex flex-col"
+        >
+          <RemboursementsTable
+            remboursements={remboursements}
+            isLoading={isLoading}
+            onDelete={handleDelete}
+            showCycle
+          />
+        </TabsContent>
         <TabsContent
           value="10"
           className="flex-1 mt-4 overflow-hidden rounded-lg border bg-card data-[state=active]:flex flex-col"
@@ -441,17 +453,21 @@ function RemboursementsTable({
   remboursements,
   isLoading,
   onDelete,
+  showCycle = false,
 }: {
   remboursements: any[];
   isLoading: boolean;
   onDelete: (id: number) => void;
+  showCycle?: boolean;
 }) {
+  const colSpan = showCycle ? 6 : 5;
   return (
     <div className="flex-1 overflow-auto">
       <Table>
         <TableHeader className="sticky top-0 bg-muted/50 z-10">
           <TableRow>
             <TableHead className="w-[150px]">Date</TableHead>
+            {showCycle && <TableHead className="w-[100px]">Cycle</TableHead>}
             <TableHead>Employee</TableHead>
             <TableHead>Provider</TableHead>
             <TableHead className="text-right">Amount</TableHead>
@@ -461,19 +477,13 @@ function RemboursementsTable({
         <TableBody>
           {isLoading ? (
             <TableRow>
-              <TableCell
-                colSpan={5}
-                className="text-center py-8 text-muted-foreground"
-              >
+              <TableCell colSpan={colSpan} className="text-center py-8 text-muted-foreground">
                 Loading...
               </TableCell>
             </TableRow>
           ) : remboursements.length === 0 ? (
             <TableRow>
-              <TableCell
-                colSpan={5}
-                className="text-center py-8 text-muted-foreground"
-              >
+              <TableCell colSpan={colSpan} className="text-center py-8 text-muted-foreground">
                 No records found.
               </TableCell>
             </TableRow>
@@ -483,10 +493,15 @@ function RemboursementsTable({
                 <TableCell className="font-mono text-xs">
                   {format(new Date(item.date), "yyyy-MM-dd")}
                 </TableCell>
+                {showCycle && (
+                  <TableCell className="text-xs font-medium">
+                    Cycle {item.cycle}
+                  </TableCell>
+                )}
                 <TableCell className="text-sm">{item.employeeName}</TableCell>
                 <TableCell className="text-sm">{item.providerName}</TableCell>
                 <TableCell className="text-right font-mono text-sm text-success">
-                  {new Intl.NumberFormat("en-US", {
+                  {new Intl.NumberFormat("fr-TN", {
                     style: "currency",
                     currency: "TND",
                     minimumFractionDigits: 3,
