@@ -1,4 +1,5 @@
 import { useState } from "react";
+import * as XLSX from "xlsx";
 import {
   useGetDashboardKpis,
   useGetDashboardMatrix,
@@ -33,7 +34,97 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Download } from "lucide-react";
 import { format } from "date-fns";
+
+function exportMatrixToExcel(
+  matrix: { employees: any[]; providers: any[]; cells: any[] },
+  kpis: any,
+  cycle: string,
+  dateFrom: string,
+  dateTo: string,
+) {
+  const wb = XLSX.utils.book_new();
+
+  const fmt = (n: number) =>
+    new Intl.NumberFormat("fr-TN", {
+      minimumFractionDigits: 3,
+      maximumFractionDigits: 3,
+    }).format(n);
+
+  // ── Sheet 1: Exposure Matrix ───────────────────────────────────────────────
+  const filterLabel = [
+    `Cycle: ${cycle === "all" ? "All Cycles" : `Cycle ${cycle}`}`,
+    dateFrom ? `From: ${dateFrom}` : null,
+    dateTo ? `To: ${dateTo}` : null,
+  ]
+    .filter(Boolean)
+    .join("  |  ");
+
+  const providerHeaders = matrix.providers.map(
+    (p: any) => `${p.displayId ? `${p.displayId} - ` : ""}${p.name}`,
+  );
+
+  const matrixRows: any[][] = [
+    [`Exposure Matrix — ${filterLabel}`],
+    [],
+    ["Employee \\ Provider", ...providerHeaders, "Total (TND)"],
+  ];
+
+  const providerTotals = new Array(matrix.providers.length).fill(0);
+  let grandTotal = 0;
+
+  for (const emp of matrix.employees) {
+    const empLabel = `${emp.displayId ? `${emp.displayId} - ` : ""}${emp.name}`;
+    let rowTotal = 0;
+    const rowValues = matrix.providers.map((prov: any, idx: number) => {
+      const cell = matrix.cells.find(
+        (c: any) => c.employeeId === emp.id && c.providerId === prov.id,
+      );
+      const bal = cell?.balance ?? 0;
+      providerTotals[idx] += bal;
+      rowTotal += bal;
+      return bal === 0 ? 0 : bal;
+    });
+    grandTotal += rowTotal;
+    matrixRows.push([empLabel, ...rowValues, rowTotal]);
+  }
+
+  // Totals footer row
+  matrixRows.push(["TOTAL", ...providerTotals, grandTotal]);
+
+  // ── Sheet 2: KPI Summary ───────────────────────────────────────────────────
+  const kpiRows = [
+    ["KPI Summary"],
+    [],
+    ["Metric", "Amount (TND)"],
+    ["Total Factures", kpis?.totalFactures ?? 0],
+    ["Remb. Cycle 10", kpis?.totalRemboursementsCycle10 ?? 0],
+    ["Remb. Cycle 25", kpis?.totalRemboursementsCycle25 ?? 0],
+    ["Total Déductions", kpis?.totalDeductions ?? 0],
+    ["Global Exposure", kpis?.globalExposure ?? 0],
+    [],
+    ["Filters", filterLabel],
+    ["Exported at", new Date().toLocaleString("fr-TN")],
+  ];
+
+  const wsMatrix = XLSX.utils.aoa_to_sheet(matrixRows);
+  const wsKpi = XLSX.utils.aoa_to_sheet(kpiRows);
+
+  // Column widths
+  wsMatrix["!cols"] = [
+    { wch: 35 },
+    ...matrix.providers.map(() => ({ wch: 16 })),
+    { wch: 16 },
+  ];
+  wsKpi["!cols"] = [{ wch: 25 }, { wch: 20 }];
+
+  XLSX.utils.book_append_sheet(wb, wsMatrix, "Exposure Matrix");
+  XLSX.utils.book_append_sheet(wb, wsKpi, "KPI Summary");
+
+  const dateSuffix = new Date().toISOString().slice(0, 10);
+  XLSX.writeFile(wb, `dashboard-matrix-${dateSuffix}.xlsx`);
+}
 
 export default function Dashboard() {
   const [cycle, setCycle] = useState<string>("all");
@@ -150,10 +241,22 @@ export default function Dashboard() {
 
       {/* Matrix */}
       <Card className="flex-1 flex flex-col min-h-0">
-        <CardHeader className="py-4 border-b">
+        <CardHeader className="py-4 border-b flex-row items-center justify-between space-y-0">
           <CardTitle className="text-base font-semibold">
             Exposure Matrix (Employee × Provider)
           </CardTitle>
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-8 text-xs gap-1.5"
+            disabled={!matrix || matrix.employees.length === 0}
+            onClick={() =>
+              matrix && exportMatrixToExcel(matrix, kpis, cycle, dateFrom, dateTo)
+            }
+          >
+            <Download className="h-3.5 w-3.5" />
+            Export Excel
+          </Button>
         </CardHeader>
         <CardContent className="p-0 overflow-auto flex-1 relative">
           {!matrix ? (
