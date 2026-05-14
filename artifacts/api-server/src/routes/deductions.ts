@@ -87,6 +87,36 @@ router.post("/deductions/import", async (req, res): Promise<void> => {
   res.json({ imported, errors });
 });
 
+router.put("/deductions/:id", async (req, res): Promise<void> => {
+  const params = DeleteDeductionParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+  const parsed = CreateDeductionBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+  const [deduction] = await db
+    .update(deductionsTable)
+    .set({ ...parsed.data, amount: String(parsed.data.amount) })
+    .where(eq(deductionsTable.id, params.data.id))
+    .returning();
+  if (!deduction) {
+    res.status(404).json({ error: "Deduction not found" });
+    return;
+  }
+  const [emp] = await db.select().from(employeesTable).where(eq(employeesTable.id, deduction.employeeId));
+  const [prov] = await db.select().from(providersTable).where(eq(providersTable.id, deduction.providerId));
+  res.json({
+    ...deduction,
+    amount: Number(deduction.amount),
+    employeeName: emp?.name,
+    providerName: prov?.name,
+  });
+});
+
 router.delete("/deductions/:id", async (req, res): Promise<void> => {
   const params = DeleteDeductionParams.safeParse(req.params);
   if (!params.success) {

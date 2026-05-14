@@ -87,6 +87,36 @@ router.post("/remboursements/import", async (req, res): Promise<void> => {
   res.json({ imported, errors });
 });
 
+router.put("/remboursements/:id", async (req, res): Promise<void> => {
+  const params = DeleteRemboursementParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+  const parsed = CreateRemboursementBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+  const [remboursement] = await db
+    .update(remboursementsTable)
+    .set({ ...parsed.data, amount: String(parsed.data.amount) })
+    .where(eq(remboursementsTable.id, params.data.id))
+    .returning();
+  if (!remboursement) {
+    res.status(404).json({ error: "Remboursement not found" });
+    return;
+  }
+  const [emp] = await db.select().from(employeesTable).where(eq(employeesTable.id, remboursement.employeeId));
+  const [prov] = await db.select().from(providersTable).where(eq(providersTable.id, remboursement.providerId));
+  res.json({
+    ...remboursement,
+    amount: Number(remboursement.amount),
+    employeeName: emp?.name,
+    providerName: prov?.name,
+  });
+});
+
 router.delete("/remboursements/:id", async (req, res): Promise<void> => {
   const params = DeleteRemboursementParams.safeParse(req.params);
   if (!params.success) {
