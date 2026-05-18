@@ -17,7 +17,7 @@ export const remboursementsTable = pgTable(
     providerId: integer("provider_id")
       .notNull()
       .references(() => providersTable.id, { onDelete: "cascade" }),
-    amount: numeric("amount", { precision: 12, scale: 2 }).notNull(),
+    amount: numeric("amount", { precision: 12, scale: 3 }).notNull(),
   },
   (table) => [check("cycle_check", sql`${table.cycle} IN (10, 25)`)],
 );

@@ -315,12 +315,6 @@ export default function Deductions() {
         onValueChange={setCycleTab}
         className="flex-1 flex flex-col min-h-0"
       >
-        <TabsList className="grid w-full grid-cols-3 max-w-[450px]">
-          <TabsTrigger value="all">All Cycles</TabsTrigger>
-          <TabsTrigger value="10">Cycle 10</TabsTrigger>
-          <TabsTrigger value="25">Cycle 25</TabsTrigger>
-        </TabsList>
-
         <div className="flex flex-wrap gap-4 p-4 bg-card rounded-lg border flex-shrink-0 mt-4">
           <div className="space-y-1">
             <Label className="text-xs">Employee</Label>

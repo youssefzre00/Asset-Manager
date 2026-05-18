@@ -123,7 +123,12 @@ export default function Remboursements() {
   // ── Handlers ─────────────────────────────────────────────────────────────
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.date || !formData.employeeId || !formData.providerId || !formData.amount)
+    if (
+      !formData.date ||
+      !formData.employeeId ||
+      !formData.providerId ||
+      !formData.amount
+    )
       return;
 
     createMutation.mutate(
@@ -138,7 +143,9 @@ export default function Remboursements() {
       },
       {
         onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: getListRemboursementsQueryKey() });
+          queryClient.invalidateQueries({
+            queryKey: getListRemboursementsQueryKey(),
+          });
           setIsFormOpen(false);
           setFormData({
             date: new Date().toISOString().split("T")[0],
@@ -177,7 +184,12 @@ export default function Remboursements() {
   const handleUpdate = (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingItem) return;
-    if (!editFormData.date || !editFormData.employeeId || !editFormData.providerId || !editFormData.amount)
+    if (
+      !editFormData.date ||
+      !editFormData.employeeId ||
+      !editFormData.providerId ||
+      !editFormData.amount
+    )
       return;
 
     updateMutation.mutate(
@@ -193,7 +205,9 @@ export default function Remboursements() {
       },
       {
         onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: getListRemboursementsQueryKey() });
+          queryClient.invalidateQueries({
+            queryKey: getListRemboursementsQueryKey(),
+          });
           setIsEditOpen(false);
           setEditingItem(null);
           toast({ title: "Remboursement updated successfully" });
@@ -207,7 +221,9 @@ export default function Remboursements() {
       { id },
       {
         onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: getListRemboursementsQueryKey() });
+          queryClient.invalidateQueries({
+            queryKey: getListRemboursementsQueryKey(),
+          });
           toast({ title: "Remboursement deleted successfully" });
         },
       },
@@ -218,24 +234,52 @@ export default function Remboursements() {
     const formattedData = data
       .map((row) => ({
         date: String(getField(row, "date", "Date", "DATE") ?? "").trim(),
-        cycle: Number(getField(row, "cycle", "Cycle", "CYCLE") ?? cycleTab) as 10 | 25,
+        cycle: Number(getField(row, "cycle", "Cycle", "CYCLE") ?? cycleTab) as
+          | 10
+          | 25,
         employeeId: Number(
-          getField(row, "employee_id", "employeeId", "Employee ID", "EmployeeID", "id employe", "matricule") ?? 0,
+          getField(
+            row,
+            "employee_id",
+            "employeeId",
+            "Employee ID",
+            "EmployeeID",
+            "id employe",
+            "matricule",
+          ) ?? 0,
         ),
         providerId: Number(
-          getField(row, "provider_id", "providerId", "Provider ID", "ProviderID", "id prestataire") ?? 0,
+          getField(
+            row,
+            "provider_id",
+            "providerId",
+            "Provider ID",
+            "ProviderID",
+            "id prestataire",
+          ) ?? 0,
         ),
         amount: parseFloat(
-          String(getField(row, "amount", "Amount", "montant", "Montant") ?? "0"),
+          String(
+            getField(row, "amount", "Amount", "montant", "Montant") ?? "0",
+          ),
         ),
       }))
-      .filter((f) => f.date && f.employeeId && f.providerId && !isNaN(f.amount) && f.amount > 0);
+      .filter(
+        (f) =>
+          f.date &&
+          f.employeeId &&
+          f.providerId &&
+          !isNaN(f.amount) &&
+          f.amount > 0,
+      );
 
     importMutation.mutate(
       { data: { remboursements: formattedData } },
       {
         onSuccess: (res) => {
-          queryClient.invalidateQueries({ queryKey: getListRemboursementsQueryKey() });
+          queryClient.invalidateQueries({
+            queryKey: getListRemboursementsQueryKey(),
+          });
           toast({
             title: `Import successful`,
             description: `Imported ${res.imported} remboursements. ${res.errors.length > 0 ? `Errors: ${res.errors.join(", ")}` : ""}`,
@@ -252,13 +296,22 @@ export default function Remboursements() {
         <div className="flex gap-2">
           <ExcelImportPreview
             onImport={handleImport}
-            expectedColumns={["date", "cycle", "employee_id", "provider_id", "amount"]}
+            expectedColumns={[
+              "date",
+              "cycle",
+              "employee_id",
+              "provider_id",
+              "amount",
+            ]}
             title="Import Remboursements"
             isImporting={importMutation.isPending}
           />
           <Button
             onClick={() => {
-              setFormData((prev) => ({ ...prev, cycle: cycleTab === "all" ? "10" : cycleTab }));
+              setFormData((prev) => ({
+                ...prev,
+                cycle: cycleTab === "all" ? "10" : cycleTab,
+              }));
               setIsFormOpen(true);
             }}
           >
@@ -272,13 +325,6 @@ export default function Remboursements() {
         The filter bar and table are plain siblings OUTSIDE <Tabs> so
         Radix never hides them when a tab is active.
       */}
-      <Tabs value={cycleTab} onValueChange={setCycleTab}>
-        <TabsList className="grid w-full grid-cols-3 max-w-[450px]">
-          <TabsTrigger value="all">All Cycles</TabsTrigger>
-          <TabsTrigger value="10">Cycle 10</TabsTrigger>
-          <TabsTrigger value="25">Cycle 25</TabsTrigger>
-        </TabsList>
-      </Tabs>
 
       {/* Filter bar — always visible */}
       <div className="flex flex-wrap gap-4 p-4 bg-card rounded-lg border flex-shrink-0">
@@ -376,7 +422,9 @@ export default function Remboursements() {
                 <Input
                   type="date"
                   value={formData.date}
-                  onChange={(e) => setFormData({ ...formData, date: e.target.value })}
+                  onChange={(e) =>
+                    setFormData({ ...formData, date: e.target.value })
+                  }
                   required
                 />
               </div>
@@ -399,7 +447,9 @@ export default function Remboursements() {
                 <Label>Employee</Label>
                 <Select
                   value={formData.employeeId}
-                  onValueChange={(v) => setFormData({ ...formData, employeeId: v })}
+                  onValueChange={(v) =>
+                    setFormData({ ...formData, employeeId: v })
+                  }
                 >
                   <SelectTrigger>
                     <SelectValue placeholder="Select Employee" />
@@ -425,7 +475,9 @@ export default function Remboursements() {
                 <Label>Provider</Label>
                 <Select
                   value={formData.providerId}
-                  onValueChange={(v) => setFormData({ ...formData, providerId: v })}
+                  onValueChange={(v) =>
+                    setFormData({ ...formData, providerId: v })
+                  }
                 >
                   <SelectTrigger>
                     <SelectValue placeholder="Select Provider" />
@@ -445,13 +497,19 @@ export default function Remboursements() {
                   type="number"
                   step="0.01"
                   value={formData.amount}
-                  onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
+                  onChange={(e) =>
+                    setFormData({ ...formData, amount: e.target.value })
+                  }
                   required
                 />
               </div>
             </div>
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setIsFormOpen(false)}>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setIsFormOpen(false)}
+              >
                 Cancel
               </Button>
               <Button type="submit" disabled={createMutation.isPending}>
@@ -475,7 +533,9 @@ export default function Remboursements() {
                 <Input
                   type="date"
                   value={editFormData.date}
-                  onChange={(e) => setEditFormData({ ...editFormData, date: e.target.value })}
+                  onChange={(e) =>
+                    setEditFormData({ ...editFormData, date: e.target.value })
+                  }
                   required
                 />
               </div>
@@ -483,7 +543,9 @@ export default function Remboursements() {
                 <Label>Cycle</Label>
                 <Select
                   value={editFormData.cycle}
-                  onValueChange={(v) => setEditFormData({ ...editFormData, cycle: v })}
+                  onValueChange={(v) =>
+                    setEditFormData({ ...editFormData, cycle: v })
+                  }
                 >
                   <SelectTrigger>
                     <SelectValue placeholder="Select Cycle" />
@@ -498,7 +560,9 @@ export default function Remboursements() {
                 <Label>Employee</Label>
                 <Select
                   value={editFormData.employeeId}
-                  onValueChange={(v) => setEditFormData({ ...editFormData, employeeId: v })}
+                  onValueChange={(v) =>
+                    setEditFormData({ ...editFormData, employeeId: v })
+                  }
                 >
                   <SelectTrigger>
                     <SelectValue placeholder="Select Employee" />
@@ -524,7 +588,9 @@ export default function Remboursements() {
                 <Label>Provider</Label>
                 <Select
                   value={editFormData.providerId}
-                  onValueChange={(v) => setEditFormData({ ...editFormData, providerId: v })}
+                  onValueChange={(v) =>
+                    setEditFormData({ ...editFormData, providerId: v })
+                  }
                 >
                   <SelectTrigger>
                     <SelectValue placeholder="Select Provider" />
@@ -544,13 +610,19 @@ export default function Remboursements() {
                   type="number"
                   step="0.01"
                   value={editFormData.amount}
-                  onChange={(e) => setEditFormData({ ...editFormData, amount: e.target.value })}
+                  onChange={(e) =>
+                    setEditFormData({ ...editFormData, amount: e.target.value })
+                  }
                   required
                 />
               </div>
             </div>
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setIsEditOpen(false)}>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setIsEditOpen(false)}
+              >
                 Cancel
               </Button>
               <Button type="submit" disabled={updateMutation.isPending}>
@@ -594,13 +666,19 @@ function RemboursementsTable({
         <TableBody>
           {isLoading ? (
             <TableRow>
-              <TableCell colSpan={colSpan} className="text-center py-8 text-muted-foreground">
+              <TableCell
+                colSpan={colSpan}
+                className="text-center py-8 text-muted-foreground"
+              >
                 Loading...
               </TableCell>
             </TableRow>
           ) : remboursements.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={colSpan} className="text-center py-8 text-muted-foreground">
+              <TableCell
+                colSpan={colSpan}
+                className="text-center py-8 text-muted-foreground"
+              >
                 No records found.
               </TableCell>
             </TableRow>
@@ -611,7 +689,9 @@ function RemboursementsTable({
                   {format(new Date(item.date), "yyyy-MM-dd")}
                 </TableCell>
                 {showCycle && (
-                  <TableCell className="text-xs font-medium">Cycle {item.cycle}</TableCell>
+                  <TableCell className="text-xs font-medium">
+                    Cycle {item.cycle}
+                  </TableCell>
                 )}
                 <TableCell className="text-sm">{item.employeeName}</TableCell>
                 <TableCell className="text-sm">{item.providerName}</TableCell>

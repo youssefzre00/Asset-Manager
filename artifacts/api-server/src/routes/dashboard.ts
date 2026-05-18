@@ -9,7 +9,11 @@ import {
   remboursementsTable,
   deductionsTable,
 } from "@workspace/db";
-import { GetDashboardKpisQueryParams, GetDashboardMatrixQueryParams, GetDrilldownQueryParams } from "@workspace/api-zod";
+import {
+  GetDashboardKpisQueryParams,
+  GetDashboardMatrixQueryParams,
+  GetDrilldownQueryParams,
+} from "@workspace/api-zod";
 
 const router: IRouter = Router();
 
@@ -23,22 +27,28 @@ router.get("/dashboard/kpis", async (req, res): Promise<void> => {
 
   // Factures conditions
   const factureConditions = [];
-  if (employeeId) factureConditions.push(eq(facturesTable.employeeId, employeeId));
-  if (providerId) factureConditions.push(eq(facturesTable.providerId, providerId));
+  if (employeeId)
+    factureConditions.push(eq(facturesTable.employeeId, employeeId));
+  if (providerId)
+    factureConditions.push(eq(facturesTable.providerId, providerId));
   if (dateFrom) factureConditions.push(gte(facturesTable.date, dateFrom));
   if (dateTo) factureConditions.push(lte(facturesTable.date, dateTo));
 
   // Remboursements conditions
   const rembConditions = [];
-  if (employeeId) rembConditions.push(eq(remboursementsTable.employeeId, employeeId));
-  if (providerId) rembConditions.push(eq(remboursementsTable.providerId, providerId));
+  if (employeeId)
+    rembConditions.push(eq(remboursementsTable.employeeId, employeeId));
+  if (providerId)
+    rembConditions.push(eq(remboursementsTable.providerId, providerId));
   if (dateFrom) rembConditions.push(gte(remboursementsTable.date, dateFrom));
   if (dateTo) rembConditions.push(lte(remboursementsTable.date, dateTo));
 
   // Deductions conditions
   const dedConditions = [];
-  if (employeeId) dedConditions.push(eq(deductionsTable.employeeId, employeeId));
-  if (providerId) dedConditions.push(eq(deductionsTable.providerId, providerId));
+  if (employeeId)
+    dedConditions.push(eq(deductionsTable.employeeId, employeeId));
+  if (providerId)
+    dedConditions.push(eq(deductionsTable.providerId, providerId));
   if (dateFrom) dedConditions.push(gte(deductionsTable.date, dateFrom));
   if (dateTo) dedConditions.push(lte(deductionsTable.date, dateTo));
 
@@ -46,37 +56,70 @@ router.get("/dashboard/kpis", async (req, res): Promise<void> => {
   const [factureSum] = await db
     .select({ total: sum(facturesTable.amount) })
     .from(facturesTable)
-    .where(factureConditions.length > 0 ? and(...factureConditions) : undefined);
+    .where(
+      factureConditions.length > 0 ? and(...factureConditions) : undefined,
+    );
 
   // Remboursements cycle 10
-  const remb10Conditions = [...rembConditions, eq(remboursementsTable.cycle, 10)];
-  if (cycle && cycle !== 10) remb10Conditions.push(eq(remboursementsTable.cycle, cycle));
+  const remb10Conditions = [
+    ...rembConditions,
+    eq(remboursementsTable.cycle, 10),
+  ];
+  if (cycle && cycle !== 10)
+    remb10Conditions.push(eq(remboursementsTable.cycle, cycle));
   const [remb10Sum] = await db
     .select({ total: sum(remboursementsTable.amount) })
     .from(remboursementsTable)
-    .where(and(...(cycle && cycle !== 10 ? [eq(remboursementsTable.cycle, cycle)] : [eq(remboursementsTable.cycle, 10)]), ...(rembConditions)));
+    .where(
+      and(
+        ...(cycle && cycle !== 10
+          ? [eq(remboursementsTable.cycle, cycle)]
+          : [eq(remboursementsTable.cycle, 10)]),
+        ...rembConditions,
+      ),
+    );
 
   // Remboursements cycle 25
   const [remb25Sum] = await db
     .select({ total: sum(remboursementsTable.amount) })
     .from(remboursementsTable)
-    .where(and(...(cycle && cycle !== 25 ? [eq(remboursementsTable.cycle, cycle)] : [eq(remboursementsTable.cycle, 25)]), ...(rembConditions)));
+    .where(
+      and(
+        ...(cycle && cycle !== 25
+          ? [eq(remboursementsTable.cycle, cycle)]
+          : [eq(remboursementsTable.cycle, 25)]),
+        ...rembConditions,
+      ),
+    );
+  const initialBalances = await db.select().from(initialBalancesTable);
 
+  const totalInitialBalances = initialBalances.reduce(
+    (sum, r) => sum + Number(r.amount),
+    0,
+  );
   // Total deductions
   const finalDedConditions = [...dedConditions];
   if (cycle) finalDedConditions.push(eq(deductionsTable.cycle, cycle));
   const [dedSum] = await db
     .select({ total: sum(deductionsTable.amount) })
     .from(deductionsTable)
-    .where(finalDedConditions.length > 0 ? and(...finalDedConditions) : undefined);
+    .where(
+      finalDedConditions.length > 0 ? and(...finalDedConditions) : undefined,
+    );
 
   const totalFactures = Number(factureSum?.total ?? 0);
-  const totalRemboursementsCycle10 = cycle && cycle !== 10 ? 0 : Number(remb10Sum?.total ?? 0);
-  const totalRemboursementsCycle25 = cycle && cycle !== 25 ? 0 : Number(remb25Sum?.total ?? 0);
+  const totalRemboursementsCycle10 =
+    cycle && cycle !== 10 ? 0 : Number(remb10Sum?.total ?? 0);
+  const totalRemboursementsCycle25 =
+    cycle && cycle !== 25 ? 0 : Number(remb25Sum?.total ?? 0);
   const totalDeductions = Number(dedSum?.total ?? 0);
   const globalExposure = Math.max(
     0,
-    totalFactures - totalRemboursementsCycle10 - totalRemboursementsCycle25 - totalDeductions,
+    totalInitialBalances +
+      totalFactures -
+      totalRemboursementsCycle10 -
+      totalRemboursementsCycle25 -
+      totalDeductions,
   );
 
   res.json({
@@ -96,8 +139,14 @@ router.get("/dashboard/matrix", async (req, res): Promise<void> => {
   }
   const { cycle, dateFrom, dateTo } = query.data;
 
-  const employees = await db.select().from(employeesTable).orderBy(employeesTable.id);
-  const providers = await db.select().from(providersTable).orderBy(providersTable.id);
+  const employees = await db
+    .select()
+    .from(employeesTable)
+    .orderBy(employeesTable.id);
+  const providers = await db
+    .select()
+    .from(providersTable)
+    .orderBy(providersTable.id);
   const initialBalances = await db.select().from(initialBalancesTable);
 
   // Factures per (employee, provider)
@@ -170,7 +219,10 @@ router.get("/dashboard/matrix", async (req, res): Promise<void> => {
       const factures = factureMap.get(key) ?? 0;
       const remboursements = rembMap.get(key) ?? 0;
       const deductions = dedMap.get(key) ?? 0;
-      const balance = Math.max(0, initBalance + factures - remboursements - deductions);
+      const balance = Math.max(
+        0,
+        initBalance + factures - remboursements - deductions,
+      );
       cells.push({ employeeId: emp.id, providerId: prov.id, balance });
     }
   }
@@ -196,8 +248,14 @@ router.get("/dashboard/drilldown", async (req, res): Promise<void> => {
   }
   const { employeeId, providerId, cycle, dateFrom, dateTo } = query.data;
 
-  const [employee] = await db.select().from(employeesTable).where(eq(employeesTable.id, employeeId));
-  const [provider] = await db.select().from(providersTable).where(eq(providersTable.id, providerId));
+  const [employee] = await db
+    .select()
+    .from(employeesTable)
+    .where(eq(employeesTable.id, employeeId));
+  const [provider] = await db
+    .select()
+    .from(providersTable)
+    .where(eq(providersTable.id, providerId));
 
   if (!employee || !provider) {
     res.status(404).json({ error: "Employee or provider not found" });
@@ -238,20 +296,53 @@ router.get("/dashboard/drilldown", async (req, res): Promise<void> => {
   if (dateFrom) dedConditions.push(gte(deductionsTable.date, dateFrom));
   if (dateTo) dedConditions.push(lte(deductionsTable.date, dateTo));
 
-  const factures = await db.select().from(facturesTable).where(and(...factureConditions));
-  const remboursements = await db.select().from(remboursementsTable).where(and(...rembConditions));
-  const deductions = await db.select().from(deductionsTable).where(and(...dedConditions));
+  const factures = await db
+    .select()
+    .from(facturesTable)
+    .where(and(...factureConditions));
+  const remboursements = await db
+    .select()
+    .from(remboursementsTable)
+    .where(and(...rembConditions));
+  const deductions = await db
+    .select()
+    .from(deductionsTable)
+    .where(and(...dedConditions));
 
   const transactions = [
-    ...factures.map((f) => ({ id: f.id, type: "facture" as const, date: f.date, amount: Number(f.amount), cycle: null })),
-    ...remboursements.map((r) => ({ id: r.id, type: "remboursement" as const, date: r.date, amount: Number(r.amount), cycle: r.cycle })),
-    ...deductions.map((d) => ({ id: d.id, type: "deduction" as const, date: d.date, amount: Number(d.amount), cycle: d.cycle })),
+    ...factures.map((f) => ({
+      id: f.id,
+      type: "facture" as const,
+      date: f.date,
+      amount: Number(f.amount),
+      cycle: null,
+    })),
+    ...remboursements.map((r) => ({
+      id: r.id,
+      type: "remboursement" as const,
+      date: r.date,
+      amount: Number(r.amount),
+      cycle: r.cycle,
+    })),
+    ...deductions.map((d) => ({
+      id: d.id,
+      type: "deduction" as const,
+      date: d.date,
+      amount: Number(d.amount),
+      cycle: d.cycle,
+    })),
   ].sort((a, b) => a.date.localeCompare(b.date));
 
   const totalFactures = factures.reduce((s, f) => s + Number(f.amount), 0);
-  const totalRemboursements = remboursements.reduce((s, r) => s + Number(r.amount), 0);
+  const totalRemboursements = remboursements.reduce(
+    (s, r) => s + Number(r.amount),
+    0,
+  );
   const totalDeductions = deductions.reduce((s, d) => s + Number(d.amount), 0);
-  const balance = Math.max(0, initialBalance + totalFactures - totalRemboursements - totalDeductions);
+  const balance = Math.max(
+    0,
+    initialBalance + totalFactures - totalRemboursements - totalDeductions,
+  );
 
   res.json({
     employee: { ...employee, displayId: String(employee.id).padStart(3, "0") },

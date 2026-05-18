@@ -156,58 +156,6 @@ export default function Dashboard() {
       </div>
 
       {/* Filters */}
-      <Card className="flex-shrink-0">
-        <CardContent className="py-4">
-          <div className="flex flex-wrap items-end gap-4">
-            <div className="space-y-1">
-              <Label className="text-xs">Cycle</Label>
-              <Select value={cycle} onValueChange={setCycle}>
-                <SelectTrigger className="w-[120px] h-8 text-xs">
-                  <SelectValue placeholder="All Cycles" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Cycles</SelectItem>
-                  <SelectItem value="10">Cycle 10</SelectItem>
-                  <SelectItem value="25">Cycle 25</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="space-y-1">
-              <Label className="text-xs">Date From</Label>
-              <Input
-                type="date"
-                value={dateFrom}
-                onChange={(e) => setDateFrom(e.target.value)}
-                className="w-[140px] h-8 text-xs"
-              />
-            </div>
-
-            <div className="space-y-1">
-              <Label className="text-xs">Date To</Label>
-              <Input
-                type="date"
-                value={dateTo}
-                onChange={(e) => setDateTo(e.target.value)}
-                className="w-[140px] h-8 text-xs"
-              />
-            </div>
-
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-8 text-xs ml-auto"
-              onClick={() => {
-                setCycle("all");
-                setDateFrom("");
-                setDateTo("");
-              }}
-            >
-              Reset Filters
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
 
       {/* KPIs */}
       <div className="grid grid-cols-1 md:grid-cols-5 gap-4 flex-shrink-0">
@@ -232,7 +180,7 @@ export default function Dashboard() {
           format="currency"
         />
         <KpiCard
-          title="Global Exposure"
+          title="Total Credits"
           value={kpis?.globalExposure}
           format="currency"
           highlight
@@ -303,11 +251,11 @@ export default function Dashboard() {
                       let bgClass = "";
 
                       if (balance > 500) {
-                        colorClass = "text-success-foreground font-semibold";
-                        bgClass = "bg-success/10 hover:bg-success/20";
+                        colorClass = "text-destructive font-semibold";
+                        bgClass = "bg-destructive/10 hover:bg-destructive/20";
                       } else if (balance > 100) {
-                        colorClass = "text-warning-foreground font-semibold";
-                        bgClass = "bg-warning/10 hover:bg-warning/20";
+                        colorClass = "text-destructive font-semibold";
+                        bgClass = "bg-destructive/10 hover:bg-destructive/20";
                       } else if (balance > 0) {
                         colorClass = "text-destructive font-semibold";
                         bgClass = "bg-destructive/10 hover:bg-destructive/20";
@@ -328,7 +276,7 @@ export default function Dashboard() {
                           }
                         >
                           {balance === 0
-                            ? "-"
+                            ? ""
                             : new Intl.NumberFormat("fr-TN", {
                                 style: "currency",
                                 currency: "TND",
