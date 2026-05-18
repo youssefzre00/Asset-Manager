@@ -18,7 +18,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-
 export default function InitialBalances() {
   const { data: employees = [] } = useListEmployees();
   const { data: providers = [] } = useListProviders();
